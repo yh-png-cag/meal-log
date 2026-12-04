@@ -44,6 +44,7 @@ small,.muted,.summary{color:var(--muted)}small{font-size:12px}
 #weightChart{display:block;width:100%;height:auto;max-height:320px;font-size:10px}
 #weightPoint{min-height:36px;text-align:center}
 #weightHistory .history-table th:first-child,#weightHistory .history-table td:first-child{width:36%}
+.meal-average-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:13px;font-variant-numeric:tabular-nums}.meal-average-table th,.meal-average-table td{padding:9px 3px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}.meal-average-table th:first-child{text-align:left;width:19%}.meal-average-table thead th{font-size:12px;color:var(--muted)}.meal-average-table tbody th{font-weight:400}.meal-average-table .meal-average-total{background:var(--soft);color:var(--green);font-weight:700}.meal-average-table .meal-average-total th{font-weight:700}.meal-average-table tbody tr:last-child>*{border-bottom:0}
 </style>
 </head>
 <body>
@@ -79,11 +80,11 @@ small,.muted,.summary{color:var(--muted)}small{font-size:12px}
     <div class="sectionhead"><h2 id="trendTitle">直近7日間</h2><div class="range-switch"><button data-range="7" class="active">7日</button><button data-range="30">30日</button></div></div>
     <div id="trendList" class="day-list"></div>
     <p id="trendNote" class="summary"></p>
-    <div class="grid" style="margin-top:14px">
-      <div class="metric"><span>平均 kcal</span><b id="avgKcal">—</b></div>
-      <div class="metric"><span>平均 P</span><b id="avgP">—</b></div>
-      <div class="metric"><span>平均 水分</span><b id="avgWater">—</b></div>
-    </div>
+  </div>
+  <div class="panel">
+    <div class="sectionhead"><h2 style="margin:0">食事区分別の平均</h2><div class="range-switch"><button data-meal-average-range="7" class="active" aria-pressed="true">7日</button><button data-meal-average-range="30" aria-pressed="false">30日</button></div></div>
+    <table class="meal-average-table"><thead><tr><th scope="col">区分</th><th scope="col">kcal</th><th scope="col" style="color:var(--p)">P(g)</th><th scope="col" style="color:#b47b20">F(g)</th><th scope="col" style="color:#32865f">C(g)</th></tr></thead><tbody id="mealAverageRows"><tr><th scope="row">合計</th><td>—</td><td>—</td><td>—</td><td>—</td></tr><tr><th scope="row">朝</th><td>—</td><td>—</td><td>—</td><td>—</td></tr><tr><th scope="row">昼</th><td>—</td><td>—</td><td>—</td><td>—</td></tr><tr><th scope="row">夜</th><td>—</td><td>—</td><td>—</td><td>—</td></tr><tr><th scope="row">間食</th><td>—</td><td>—</td><td>—</td><td>—</td></tr></tbody></table>
+    <p id="mealAverageNote" class="summary">Googleに接続してください。</p>
   </div>
 </section>
 <section id="workoutScreen" class="hidden">
@@ -119,6 +120,6 @@ small,.muted,.summary{color:var(--muted)}small{font-size:12px}
 <nav class="bottom-nav"><button id="navMeal" class="active">食事</button><button id="navWorkout">筋トレ</button><button id="navWeight">体重</button></nav>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="config.js"></script>
-<script src="app.js?v=weight-tab-20261204"></script>
+<script src="app.js?v=meal-average-20261204"></script>
 </body>
 </html>
