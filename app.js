@@ -76,7 +76,7 @@ function renderMeal(){
  setText('pDiff',today.recorded?diffLabel(today.p,g.p,'g'):'—');setText('fDiff',today.recorded?diffLabel(today.f,g.f,'g'):'—');setText('cDiff',today.recorded?diffLabel(today.c,g.c,'g'):'—');
  setText('todayNote',today.recorded?`食事記録 ${today.entries} 件`:'今日はまだ記録がありません（0として扱いません）。');
  renderMealSummary(rows,dateOffset(0));
- renderTrend();
+ renderTrend();renderMealAverage();
 }
 function diffLabel(actual,target,unit){const diff=target-actual;if(Math.abs(diff)<0.05)return '目標達成';return diff>0?`あと ${fmt(diff,1)} ${unit}`:`${fmt(Math.abs(diff),1)} ${unit} 超過`}
 function renderTrend(){
@@ -84,7 +84,7 @@ function renderTrend(){
   setText('trendTitle',`直近${n}日間`);const goalMacro=goals.p*4+goals.f*9+goals.c*4;
   $('trendList').innerHTML=days.map(d=>{const grams=Math.max(0,d.p)+Math.max(0,d.f)+Math.max(0,d.c),progress=d.recorded?Math.min(100,Math.max(0,d.kcal/goals.kcal*100)):0;const pp=grams?Math.max(0,d.p)/grams*100:0,fp=grams?Math.max(0,d.f)/grams*100:0,cp=grams?Math.max(0,d.c)/grams*100:0;return `<div class="day-row ${d.recorded?'':'missing'}"><span class="day-date">${displayDate(d.date,false)}</span><div class="trend-pfc" title="カロリー進捗 ${fmt(d.kcal)} / ${fmt(goals.kcal)} kcal。内訳 P ${fmt(d.p,1)}g / F ${fmt(d.f,1)}g / C ${fmt(d.c,1)}g"><div class="trend-pfc-fill" style="width:${progress}%"><span style="width:${pp}%;background:var(--p)"></span><span style="width:${fp}%;background:var(--f)"></span><span style="width:${cp}%;background:var(--c)"></span></div></div><span style="text-align:right">${d.recorded?fmt(d.kcal)+' kcal':'未記録'}</span></div>${d.recorded?`<div class="trend-legend">P ${fmt(d.p,0)}g · F ${fmt(d.f,0)}g · C ${fmt(d.c,0)}g</div>`:''}`}).join('');
  setText('trendNote',`記録日 ${recorded.length} / ${n} 日。未記録日は平均から除外。`);
- const ak=sumAvg(days,'kcal'),ap=sumAvg(days,'p'),aw=sumAvg(days,'water');setText('avgKcal',ak.days?fmt(ak.value):'—');setText('avgP',ap.days?fmt(ap.value,1)+' g':'—');setText('avgWater',aw.days?fmt(aw.value)+' mL':'—');
+
 }
 function setScreen(next){
  screen=next;const meal=next==='meal',detail=next==='detail';$('mealScreen').classList.toggle('hidden',!meal);$('workoutScreen').classList.toggle('hidden',next!=='workout');$('detailScreen').classList.toggle('hidden',!detail);
@@ -260,4 +260,32 @@ document.querySelectorAll('[data-weight-range]').forEach(b=>b.addEventListener('
  weightRange=Number(b.dataset.weightRange);
  document.querySelectorAll('[data-weight-range]').forEach(x=>{x.classList.toggle('active',x===b);x.setAttribute('aria-pressed',String(x===b));});
  renderWeight();
+}));
+
+let mealAverageRange=7;
+function calculateMealAverage(rows,from,to){
+ const selected=rows.filter(r=>r.date>=from&&r.date<=to);
+ const count=new Set(selected.map(r=>r.date)).size;
+ const groups=[{label:'朝',match:/朝|朝食|breakfast/i},{label:'昼',match:/昼|昼食|ランチ|lunch/i},{label:'夜',match:/夜|晩|夕食|夕飯|dinner/i},{label:'間食',match:/間食|おやつ|snack/i}];
+ const buckets=[{label:'合計',kcal:0,p:0,f:0,c:0},...groups.map(g=>({label:g.label,kcal:0,p:0,f:0,c:0})),{label:'その他',kcal:0,p:0,f:0,c:0}];
+ let other=false;
+ for(const r of selected){
+  const i=groups.findIndex(g=>g.match.test(r.mealType));
+  if(i<0)other=true;
+  for(const key of ['kcal','p','f','c']){
+   buckets[0][key]+=r[key];
+   buckets[i<0?5:i+1][key]+=r[key];
+  }
+ }
+ return {count,rows:buckets.filter((r,i)=>i!==5||other).map(r=>({label:r.label,...Object.fromEntries(['kcal','p','f','c'].map(k=>[k,count?r[k]/count:null]))}))};
+}
+function renderMealAverage(){
+ const result=calculateMealAverage(appData?.meals||[],dateOffset(1-mealAverageRange),dateOffset(0));
+ $('mealAverageRows').innerHTML=result.rows.map((r,i)=>'<tr'+(i===0?' class="meal-average-total"':'')+'><th scope="row">'+r.label+'</th>'+['kcal','p','f','c'].map(k=>'<td>'+(r[k]===null?'—':fmt(r[k],k==='kcal'?0:1))+'</td>').join('')+'</tr>').join('');
+ setText('mealAverageNote',appData?'1日あたりの平均摂取量（記録日 '+result.count+' / '+mealAverageRange+' 日）':'Googleに接続してください。');
+}
+document.querySelectorAll('[data-meal-average-range]').forEach(b=>b.addEventListener('click',()=>{
+ mealAverageRange=Number(b.dataset.mealAverageRange);
+ document.querySelectorAll('[data-meal-average-range]').forEach(x=>{x.classList.toggle('active',x===b);x.setAttribute('aria-pressed',String(x===b));});
+ renderMealAverage();
 }));
