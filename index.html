@@ -38,6 +38,12 @@ small,.muted,.summary{color:var(--muted)}small{font-size:12px}
 .chart-wrap{height:220px;position:relative;width:100%;margin-top:8px}canvas{width:100%;height:100%}
 .history-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:13px;font-variant-numeric:tabular-nums}.history-table th,.history-table td{padding:10px 3px;border-bottom:1px solid var(--line);white-space:nowrap}.history-table th{font-weight:700;color:var(--muted);font-size:12px;text-align:right}.history-table th:first-child,.history-table td:first-child{text-align:left;width:27%}.history-table td:not(:first-child){text-align:right}.history-table tbody tr:last-child td{border-bottom:0}.history-table .history-date{font-weight:650;color:var(--green)}.history-table .history-note-row td{padding:0 3px 8px;border-bottom:1px solid var(--line);font-size:11px;color:var(--muted);white-space:normal;text-align:left;overflow-wrap:anywhere}
 @media(min-width:600px){main{padding-top:28px}.panel{padding:20px}.big{font-size:40px}}
+.bottom-nav button{flex:1;max-width:180px;min-width:0;padding:9px 8px}
+.weight-legend{display:flex;justify-content:center;gap:20px;font-size:12px;margin:8px 0}
+.weight-legend span:before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:currentColor;margin-right:5px}
+#weightChart{display:block;width:100%;height:auto;max-height:320px;font-size:10px}
+#weightPoint{min-height:36px;text-align:center}
+#weightHistory .history-table th:first-child,#weightHistory .history-table td:first-child{width:36%}
 </style>
 </head>
 <body>
@@ -99,10 +105,20 @@ small,.muted,.summary{color:var(--muted)}small{font-size:12px}
   </div>
   <div class="panel"><h2>過去の記録（日付別）</h2><div id="historyList"></div></div>
 </section>
+<section id="weightScreen" class="hidden">
+  <div class="panel">
+    <div class="sectionhead"><h2 style="margin:0">体重・体脂肪率の推移</h2><div class="range-switch"><button data-weight-range="7" aria-pressed="false">7日</button><button data-weight-range="30" class="active" aria-pressed="true">30日</button></div></div>
+    <div class="weight-legend"><span style="color:#4285c5">体重</span><span style="color:#c87925">体脂肪率</span></div>
+    <svg id="weightChart" viewBox="0 0 350 220" aria-label="体重と体脂肪率の2軸グラフ" class="hidden"></svg>
+    <div id="weightEmpty" class="notice">Googleに接続してください。</div>
+    <p id="weightPoint" class="summary" aria-live="polite"></p>
+  </div>
+  <div class="panel"><h2>記録履歴</h2><div id="weightHistory"></div></div>
+</section>
 </main>
-<nav class="bottom-nav"><button id="navMeal" class="active">食事</button><button id="navWorkout">筋トレ</button></nav>
+<nav class="bottom-nav"><button id="navMeal" class="active">食事</button><button id="navWorkout">筋トレ</button><button id="navWeight">体重</button></nav>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="config.js"></script>
-<script src="app.js?v=table-history-20261101"></script>
+<script src="app.js?v=weight-tab-20261204"></script>
 </body>
 </html>
