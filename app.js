@@ -88,7 +88,7 @@ function renderTrend(){
 }
 function setScreen(next){
  screen=next;const meal=next==='meal',detail=next==='detail';$('mealScreen').classList.toggle('hidden',!meal);$('workoutScreen').classList.toggle('hidden',next!=='workout');$('detailScreen').classList.toggle('hidden',!detail);
- $('navMeal').classList.toggle('active',meal);$('navWorkout').classList.toggle('active',!meal);setText('pageTitle',meal?'食事':detail?'種目詳細':'筋トレ');
+ $('navMeal').classList.toggle('active',meal);$('navWorkout').classList.toggle('active',next==='workout'||detail);$('navWeight').classList.toggle('active',next==='weight');$('weightScreen').classList.toggle('hidden',next!=='weight');setText('pageTitle',meal?'食事':detail?'種目詳細':next==='weight'?'体重':'筋トレ');
 }
 function monthKey(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`}
 function renderWorkoutList(){
@@ -175,18 +175,19 @@ function connectGoogle(){
   callback:async response=>{
    if(response.error){showError('認証エラー: '+response.error);$('connectBtn').disabled=false;$('connectBtn').textContent='Googleに接続';return;}
    try{
-    const url='https://sheets.googleapis.com/v4/spreadsheets/'+encodeURIComponent(cfg.spreadsheetId)+'/values:batchGet?'+['食事記録!A:J','筋トレ記録!A:G'].map(x=>'ranges='+encodeURIComponent(x)).join('&');
+    const url='https://sheets.googleapis.com/v4/spreadsheets/'+encodeURIComponent(cfg.spreadsheetId)+'/values:batchGet?'+['食事記録!A:J','筋トレ記録!A:G','健康データ!A:F'].map(x=>'ranges='+encodeURIComponent(x)).join('&');
     const res=await fetch(url,{headers:{Authorization:'Bearer '+response.access_token}});
     const data=await res.json();
     if(!res.ok)throw new Error(data.error?.message||'スプレッドシートを取得できませんでした');
     appData={
      meals:parseRows(rowsAsObjects(data.valueRanges?.[0]?.values||[]),'meal'),
-     workouts:parseRows(rowsAsObjects(data.valueRanges?.[1]?.values||[]),'workout')
+     workouts:parseRows(rowsAsObjects(data.valueRanges?.[1]?.values||[]),'workout'),
+     health:parseHealth(rowsAsObjects(data.valueRanges?.[2]?.values||[]))
     };
     $('error').classList.add('hidden');
     $('connectBtn').disabled=false;$('connectBtn').textContent='再読み込み';
     setText('stamp','更新 '+new Date().toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}));
-    renderMeal();renderWorkoutList();
+    renderMeal();renderWorkoutList();renderWeight();
    }catch(e){
     showError('データを読み込めませんでした：'+(e&&e.message?e.message:String(e))+'。シート名と読み取り権限を確認してください。');
     $('connectBtn').disabled=false;$('connectBtn').textContent='再試行';
@@ -196,3 +197,67 @@ function connectGoogle(){
 }
 $('connectBtn').addEventListener('click',connectGoogle);
 setText('stamp','Googleアカウント未接続');
+
+let weightRange=30;
+function healthNumber(v){
+ if(v==null||String(v).trim()==='')return null;
+ const n=Number(String(v).replace(/,/g,'').replace(/%$/,''));
+ return Number.isFinite(n)&&n>0?n:null;
+}
+function parseHealth(rows){
+ return rows.map(r=>({date:dateKey(r['日付']),weight:healthNumber(r['体重(kg)']),fat:healthNumber(r['体脂肪率(%)'])}))
+ .filter(r=>r.date&&(r.weight!==null||r.fat!==null)).sort((a,b)=>b.date.localeCompare(a.date));
+}
+function healthAxis(values){
+ if(!values.length)return {min:0,max:1};
+ const lo=Math.min(...values),hi=Math.max(...values);
+ const raw=Math.max((hi-lo)*1.2/4,0.25),power=10**Math.floor(Math.log10(raw));
+ const step=([1,2,2.5,5,10].find(v=>v*power>=raw)||10)*power;
+ const min=Math.floor((lo-step*0.1)/step)*step;
+ return {min,max:Math.max(min+4*step,Math.ceil((hi+step*0.1)/step)*step)};
+}
+function renderWeight(){
+ const rows=appData?.health||[], byDate=new Map(rows.map(r=>[r.date,r]));
+ const days=Array.from({length:weightRange},(_,i)=>{const date=dateOffset(i-weightRange+1);return byDate.get(date)||{date,weight:null,fat:null};});
+ const has=days.some(r=>r.weight!==null||r.fat!==null);
+ $('weightChart').classList.toggle('hidden',!has);
+ $('weightEmpty').classList.toggle('hidden',has);
+ setText('weightEmpty',appData?'この期間の測定記録がありません。':'Googleに接続してください。');
+ setText('weightPoint','グラフの点をタップすると測定値を表示します。');
+ const value=(v,unit)=>v===null?'—':fmt(v,1)+unit;
+ $('weightHistory').innerHTML=rows.length?'<table class="history-table"><thead><tr><th>日付</th><th>体重 (kg)</th><th>体脂肪率 (%)</th></tr></thead><tbody>'+rows.map(r=>'<tr><td class="history-date">'+escapeHtml(r.date.replace(/-/g,'/'))+'</td><td>'+value(r.weight,'')+'</td><td>'+value(r.fat,'')+'</td></tr>').join('')+'</tbody></table>':'<p class="summary">測定記録がありません。</p>';
+ if(!has)return;
+ const left=healthAxis(days.map(r=>r.weight).filter(v=>v!==null)),right=healthAxis(days.map(r=>r.fat).filter(v=>v!==null));
+ const x=i=>40+i*270/(days.length-1), y=(v,a)=>22+(a.max-v)/(a.max-a.min)*164;
+ let svg='<text x="4" y="12" fill="#4285c5">kg</text><text x="346" y="12" text-anchor="end" fill="#c87925">%</text>';
+ for(let i=0;i<=4;i++){
+  const yy=22+i*41;
+  svg+='<line x1="40" x2="310" y1="'+yy+'" y2="'+yy+'" stroke="#e4e8e4" stroke-dasharray="3 3"/>';
+  svg+='<text x="34" y="'+(yy+4)+'" text-anchor="end" fill="#4285c5">'+fmt(left.max-(left.max-left.min)*i/4,1)+'</text>';
+  svg+='<text x="316" y="'+(yy+4)+'" fill="#c87925">'+fmt(right.max-(right.max-right.min)*i/4,1)+'</text>';
+ }
+ svg+='<path d="M40 22V186H310V22" fill="none" stroke="#bfc7c1"/>';
+ for(const [key,axis,color] of [['weight',left,'#4285c5'],['fat',right,'#c87925']]){
+  const points=days.map((r,i)=>r[key]===null?null:[x(i),y(r[key],axis),i]).filter(Boolean);
+  svg+='<polyline fill="none" stroke="'+color+'" stroke-width="2" stroke-linejoin="round" points="'+points.map(p=>p.slice(0,2).join(',')).join(' ')+'"/>';
+  for(const p of points)svg+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="3" fill="'+color+'"/>';
+ }
+ for(const i of [0,Math.round((days.length-1)/3),Math.round((days.length-1)*2/3),days.length-1])svg+='<text x="'+x(i)+'" y="207" text-anchor="middle" fill="#727a75">'+displayDate(days[i].date,false)+'</text>';
+ const measured=days.map((r,i)=>({r,i})).filter(o=>o.r.weight!==null||o.r.fat!==null);
+ measured.forEach((o,j)=>{
+  const start=j? (x(measured[j-1].i)+x(o.i))/2:36;
+  const end=j<measured.length-1?(x(measured[j+1].i)+x(o.i))/2:314;
+  svg+='<rect x="'+start+'" y="18" width="'+(end-start)+'" height="172" fill="transparent" data-health-index="'+o.i+'" tabindex="0" role="button" aria-label="'+o.r.date+' '+value(o.r.weight,'kg')+' '+value(o.r.fat,'%')+'"/>';
+ });
+ $('weightChart').innerHTML=svg;
+ $('weightChart').querySelectorAll('[data-health-index]').forEach(el=>{
+  const select=()=>{const r=days[Number(el.dataset.healthIndex)];setText('weightPoint',r.date.replace(/-/g,'/')+'　体重 '+value(r.weight,' kg')+'　体脂肪率 '+value(r.fat,'%'));};
+  el.addEventListener('click',select);el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();select();}});
+ });
+}
+$('navWeight').addEventListener('click',()=>{setScreen('weight');renderWeight();});
+document.querySelectorAll('[data-weight-range]').forEach(b=>b.addEventListener('click',()=>{
+ weightRange=Number(b.dataset.weightRange);
+ document.querySelectorAll('[data-weight-range]').forEach(x=>{x.classList.toggle('active',x===b);x.setAttribute('aria-pressed',String(x===b));});
+ renderWeight();
+}));
