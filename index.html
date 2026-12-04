@@ -16,7 +16,6 @@ small,.muted,.summary{color:var(--muted)}small{font-size:12px}
 .eyebrow{font-size:11px;color:var(--muted);font-weight:700;letter-spacing:.07em}
 .hero{display:flex;justify-content:space-between;align-items:end;gap:10px;margin:5px 0 12px}.big{font-size:34px;font-weight:750;letter-spacing:-.04em}.goal{font-size:12px;color:var(--muted);text-align:right}
 .track{height:9px;border-radius:9px;background:#edf0ed;overflow:hidden}.fill{height:100%;background:var(--green);border-radius:9px}
-.meal-summary{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}.meal-summary-title{font-size:12px;font-weight:750;margin-bottom:7px}.meal-summary-row{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;padding:5px 0;font-size:12px}.meal-summary-name{font-weight:700}.meal-summary-values{color:var(--muted);font-variant-numeric:tabular-nums}.meal-summary-values b{color:var(--ink);font-weight:650}
 .pfc-scale{position:relative;margin-top:16px}.pfc-stack{display:flex;height:16px;overflow:hidden;border-radius:5px;background:#edf0ed}.pfc-seg{height:100%;min-width:0}.pfc-p{background:var(--p)}.pfc-f{background:var(--f)}.pfc-c{background:var(--c)}
 .pfc-scale-label{display:flex;justify-content:space-between;gap:8px;font-size:11px;color:var(--muted);margin-top:4px}.pfc-legend{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:12px}
 .pfc-key{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--muted);white-space:nowrap}.pfc-dot{width:8px;height:8px;border-radius:3px;flex:none}.pfc-key b{color:var(--ink);font-weight:650;margin-left:auto;font-size:11px}
@@ -71,10 +70,7 @@ small,.muted,.summary{color:var(--muted)}small{font-size:12px}
     </div>
     <div class="sectionhead" style="margin-top:16px;margin-bottom:0"><h3>水分摂取量</h3><b id="water">—</b></div>
     <p id="todayNote" class="summary"></p>
-    <div class="meal-summary" aria-label="食事区分別の当日サマリー">
-      <div class="meal-summary-title">今日の食事サマリー</div>
-      <div id="mealSummaryRows"></div>
-    </div>
+    
   </div>
   <div class="panel">
     <div class="sectionhead"><h2 id="trendTitle">直近7日間</h2><div class="range-switch"><button data-range="7" class="active">7日</button><button data-range="30">30日</button></div></div>
@@ -120,6 +116,6 @@ small,.muted,.summary{color:var(--muted)}small{font-size:12px}
 <nav class="bottom-nav"><button id="navMeal" class="active">食事</button><button id="navWorkout">筋トレ</button><button id="navWeight">体重</button></nav>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="config.js"></script>
-<script src="app.js?v=meal-average-20261204"></script>
+<script src="app.js?v=meal-summary-removed-20261204"></script>
 </body>
 </html>
