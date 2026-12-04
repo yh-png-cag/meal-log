@@ -49,20 +49,6 @@ function displayDate(key,withWeek=true){const d=new Date(key+'T12:00:00');return
 function aggregateRange(rows,n){const days=[];for(let i=n-1;i>=0;i--)days.push(dayAggregate(rows,dateOffset(-i)));return days}
 function sumAvg(days,key){const recorded=days.filter(d=>d.recorded);return {days:recorded.length,value:recorded.length?recorded.reduce((s,d)=>s+d[key],0)/recorded.length:null}}
 function setText(id,v){$(id).textContent=v}
-function renderMealSummary(rows,date){
- const todays=rows.filter(r=>r.date===date);
- const groups=[
-  {label:'朝',match:/朝|朝食|breakfast/i},
-  {label:'昼',match:/昼|昼食|ランチ|lunch/i},
-  {label:'夜',match:/夜|晩|夕食|夕飯|dinner/i},
-  {label:'間食',match:/間食|おやつ|snack/i}
- ];
- const sums=groups.map(g=>{const list=todays.filter(r=>g.match.test(r.mealType));return {label:g.label,kcal:list.reduce((s,r)=>s+r.kcal,0),p:list.reduce((s,r)=>s+r.p,0),f:list.reduce((s,r)=>s+r.f,0),c:list.reduce((s,r)=>s+r.c,0)}});
- const known=new Set(todays.filter(r=>groups.some(g=>g.match.test(r.mealType))));
- const others=todays.filter(r=>!groups.some(g=>g.match.test(r.mealType)));
- if(others.length)sums.push({label:'その他',kcal:others.reduce((s,r)=>s+r.kcal,0),p:others.reduce((s,r)=>s+r.p,0),f:others.reduce((s,r)=>s+r.f,0),c:others.reduce((s,r)=>s+r.c,0)});
- $('mealSummaryRows').innerHTML=sums.map(g=>`<div class="meal-summary-row"><span class="meal-summary-name">${g.label}</span><span class="meal-summary-values"><b>${fmt(g.kcal)} kcal</b>（P${fmt(g.p,1)} F${fmt(g.f,1)} C${fmt(g.c,1)} g）</span></div>`).join('');
-}
 function renderMeal(){
  const rows=appData.meals,today=dayAggregate(rows,dateOffset(0)),g=goals;
  setText('goalKcal',fmt(g.kcal));setText('goalP',fmt(g.p));setText('goalF',fmt(g.f));setText('goalC',fmt(g.c));
@@ -75,7 +61,6 @@ function renderMeal(){
  setText('pLegend',today.recorded?`${fmt(today.p,1)}g · ${gramsPfc?fmt(today.p/gramsPfc*100,1):'0.0'}%`:'—');setText('fLegend',today.recorded?`${fmt(today.f,1)}g · ${gramsPfc?fmt(today.f/gramsPfc*100,1):'0.0'}%`:'—');setText('cLegend',today.recorded?`${fmt(today.c,1)}g · ${gramsPfc?fmt(today.c/gramsPfc*100,1):'0.0'}%`:'—');
  setText('pDiff',today.recorded?diffLabel(today.p,g.p,'g'):'—');setText('fDiff',today.recorded?diffLabel(today.f,g.f,'g'):'—');setText('cDiff',today.recorded?diffLabel(today.c,g.c,'g'):'—');
  setText('todayNote',today.recorded?`食事記録 ${today.entries} 件`:'今日はまだ記録がありません（0として扱いません）。');
- renderMealSummary(rows,dateOffset(0));
  renderTrend();renderMealAverage();
 }
 function diffLabel(actual,target,unit){const diff=target-actual;if(Math.abs(diff)<0.05)return '目標達成';return diff>0?`あと ${fmt(diff,1)} ${unit}`:`${fmt(Math.abs(diff),1)} ${unit} 超過`}
