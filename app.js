@@ -80,8 +80,8 @@ function renderTrend(){
 
 }
 function setScreen(next){
- screen=next;const meal=next==='meal',detail=next==='detail';$('mealScreen').classList.toggle('hidden',!meal);$('workoutScreen').classList.toggle('hidden',next!=='workout');$('detailScreen').classList.toggle('hidden',!detail);
- $('navMeal').classList.toggle('active',meal);$('navWorkout').classList.toggle('active',next==='workout'||detail);$('navWeight').classList.toggle('active',next==='weight');$('weightScreen').classList.toggle('hidden',next!=='weight');setText('pageTitle',meal?'食事':detail?'種目詳細':next==='weight'?'体重':'筋トレ');
+ screen=next;$('photoScreen').classList.toggle('hidden',next!=='photo');$('navPhoto').classList.toggle('active',next==='photo');const meal=next==='meal',detail=next==='detail';$('mealScreen').classList.toggle('hidden',!meal);$('workoutScreen').classList.toggle('hidden',next!=='workout');$('detailScreen').classList.toggle('hidden',!detail);
+ $('navMeal').classList.toggle('active',meal);$('navWorkout').classList.toggle('active',next==='workout'||detail);$('navWeight').classList.toggle('active',next==='weight');$('weightScreen').classList.toggle('hidden',next!=='weight');setText('pageTitle',meal?'食事':detail?'種目詳細':next==='weight'?'体重':next==='photo'?'食事写真':'筋トレ');
 }
 function monthKey(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`}
 function renderWorkoutList(){
@@ -164,7 +164,7 @@ function connectGoogle(){
  $('connectBtn').disabled=true;$('connectBtn').textContent='接続中…';
  google.accounts.oauth2.initTokenClient({
   client_id:cfg.googleClientId,
-  scope:'https://www.googleapis.com/auth/spreadsheets.readonly',
+  scope:'https://www.googleapis.com/auth/spreadsheets.readonly openid email',
   callback:async response=>{
    if(response.error){showError('認証エラー: '+response.error);$('connectBtn').disabled=false;$('connectBtn').textContent='Googleに接続';return;}
    try{
@@ -180,7 +180,7 @@ function connectGoogle(){
     $('error').classList.add('hidden');
     $('connectBtn').disabled=false;$('connectBtn').textContent='再読み込み';
     setText('stamp','更新 '+new Date().toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}));
-    renderMeal();renderWorkoutList();renderWeight();
+    renderMeal();renderWorkoutList();renderWeight();if(window.mealPhotoConnect)window.mealPhotoConnect(response);
    }catch(e){
     showError('データを読み込めませんでした：'+(e&&e.message?e.message:String(e))+'。シート名と読み取り権限を確認してください。');
     $('connectBtn').disabled=false;$('connectBtn').textContent='再試行';
