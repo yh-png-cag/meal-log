@@ -1,0 +1,15 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>MealLog 接続テスト</title><style>body{font:16px system-ui,sans-serif;margin:24px auto;padding:0 16px;max-width:480px;line-height:1.6}button{font:inherit;padding:12px 16px;border:0;border-radius:8px;background:#347b59;color:white}button:disabled{opacity:.5}#status{padding:16px;background:#eee;border-radius:8px;overflow-wrap:anywhere;color:#222}</style></head><body><h1>MealLog 接続テスト</h1><p>Google本人認証とGAS通信のみ確認します。食事データは変更しません。</p><button id="login">Googleで認証テスト</button><p id="status" role="status">未接続</p><a href="./">食事管理に戻る</a><script src="config.js"></script><script src="https://accounts.google.com/gsi/client" async defer></script><script>const status=document.getElementById('status'),btn=document.getElementById('login');
+const endpoint='https://script.google.com/macros/s/AKfycbz5CGWRV2rFcNGkxafDdiXCI8IZqBUMXK6Hb7PPTX1oBkCWc3lWXnCvl9Wy3lKFokZuWw/exec';
+btn.onclick=()=>{
+ if(!window.google?.accounts?.oauth2){status.textContent='Google認証の読み込み待ちです。再試行してください。';return;}
+ btn.disabled=true;status.textContent='認証中…';
+ try{google.accounts.oauth2.initTokenClient({client_id:window.MEAL_CONFIG.googleClientId,scope:'openid email',callback:async r=>{
+ try{if(r.error||!r.access_token)throw new Error('Google認証失敗');
+ status.textContent='GASに接続中…';
+ const res=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({action:'checkAuth',accessToken:r.access_token}),redirect:'follow',credentials:'omit'});
+ if(!res.ok)throw new Error('HTTP '+res.status);
+ const data=await res.json();
+ status.textContent=data.ok&&data.role==='owner'?'通信成功・管理者認証成功（owner）':data.ok&&data.role==='viewer'?'通信成功・閲覧者（viewer）':'通信成功・認証拒否（'+(data.error||'denied')+'）';
+ }catch(e){status.textContent='テスト失敗：'+e.message;}finally{btn.disabled=false;}
+ },error_callback:()=>{status.textContent='ログインが中断されました。';btn.disabled=false;}}).requestAccessToken({prompt:'select_account'});}catch(e){status.textContent='認証開始失敗';btn.disabled=false;}
+};</script></body></html>
