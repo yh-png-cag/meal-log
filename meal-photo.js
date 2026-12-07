@@ -137,12 +137,6 @@ async function loadThumb(job){
       large.src=data;
       large.alt=img.alt;
       $('photoLarge').replaceChildren(large);
-      if(registered){
-        const note=document.createElement('div');
-        note.className='photo-source-label';
-        note.textContent='登録画像';
-        $('photoLarge').append(note);
-      }
       $('photoDialog').showModal();
     };
   }catch(e){
@@ -159,7 +153,7 @@ function makeMosaic(photos,gen,registered=false){
     const btn=document.createElement('button');
     btn.className='photo-thumb';
     btn.type='button';
-    btn.textContent=registered?'登録画像':'写真';
+    btn.textContent='写真';
     btn.setAttribute('aria-label',registered?'登録画像を拡大':'写真を拡大');
     const job={id:String(row['写真ファイルID']),btn,gen,registered,loading:false,loaded:false};
     btn.onclick=()=>enqueuePhoto(job);
@@ -266,13 +260,7 @@ function renderPhotoGallery(){
         cell.append(makeMosaic(photos.slice(0,4),gen));
       }else{
         const registered=registeredFoodPhotos(rows);
-        if(registered.length){
-          cell.append(makeMosaic(registered,gen,true));
-          const source=document.createElement('div');
-          source.className='photo-source-label';
-          source.textContent='登録画像';
-          cell.append(source);
-        }
+        if(registered.length)cell.append(makeMosaic(registered,gen,true));
       }
       if(photos.length>4){
         const extra=document.createElement('details');
