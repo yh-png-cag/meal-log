@@ -10,7 +10,72 @@ $('cameraBtn').onclick=()=>$('camera').click();$('pickBtn').onclick=()=>$('picke
 async function request(action,extra={}){const res=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({action,accessToken:token,...extra}),redirect:'follow',credentials:'omit'});if(!res.ok)throw Error('HTTP '+res.status);return res.json();}
 function reset(){token='';expires=0;budgetStopped=false;$('analyze').disabled=true;$('budgetText').textContent='分析後に表示します';$('budgetProgress').hidden=true;$('budgetNote').textContent='過去のテスト料金・税金等は含みません。';}
 $('analyze').onclick=async()=>{const input=$('meal').value.trim();if((!input&&!images.length)||input.length>2000){$('photoAnalysisStatus').textContent='写真または食事内容（2000文字以内）を入力してください。';return;}if(!token||Date.now()>=expires){reset();$('photoAnalysisStatus').textContent='再認証してください。';return;}analysis=null;finished=false;$('saveMeal').textContent='確認して保存する';busy=true;controls();$('results').replaceChildren();$('saveStatus').textContent='';$('photoAnalysisStatus').textContent='AI分析中…';try{const d=await request('analyzeMeal',{text:input,images:images.slice()});const hasBudget=showBudget(d.budget);if(!hasBudget){$('budgetText').textContent='最新の利用額は取得できませんでした';$('budgetProgress').hidden=true;}if(!d.ok)throw Error(d.error==='MONTHLY_BUDGET_LIMIT'?'月間予算のためAI分析を停止しました':d.error||'分析失敗');if(!Array.isArray(d.items)||!d.items.length)throw Error('分析結果がありません');for(const item of d.items){if(!item||typeof item.name!=='string'||!['kcal','p','f','c'].every(k=>typeof item[k]==='number'&&Number.isFinite(item[k])&&item[k]>=0))throw Error('分析結果の形式が不正です');}if(!d.analysisId)throw Error('分析IDがありません');analysis={id:d.analysisId,images:images.slice(),items:d.items};for(const item of d.items){const box=document.createElement('article');const macros=document.createElement('div');macros.className='photo-macros';const details=document.createElement('details');const summary=document.createElement('summary');summary.textContent='メモ・参照元';details.append(summary);for(const [key,label] of [['name','食品名'],['amount','摂取量'],['kcal','kcal'],['p','P(g)'],['f','F(g)'],['c','C(g)'],['note','メモ']]){const l=document.createElement('label');l.style.display='block';l.textContent=label+' ';const input=document.createElement('input');input.style.cssText='box-sizing:border-box;width:100%;font:inherit';input.value=item[key]??'';input.dataset.key=key;if(['kcal','p','f','c'].includes(key)){input.type='number';input.min='0';input.step='any';}l.append(input);if(['kcal','p','f','c'].includes(key))macros.append(l);else if(key==='note')details.append(l);else box.append(l);}const p=document.createElement('p');p.textContent=(item.source==='official'?'公式情報':item.source==='label'?'栄養表示由来':'推定値')+(item.estimated?'（推定あり）':'');box.append(macros,p);if(typeof item.source_url==='string'&&/^https:\/\/[^\s<>]+$/.test(item.source_url)){const a=document.createElement('a');a.href=item.source_url;a.textContent='参照元';a.target='_blank';a.rel='noopener noreferrer';details.append(a);}box.append(details);$('results').append(box);}$('photoAnalysisStatus').textContent='分析成功（未保存）';$('lastCost').textContent=Number.isFinite(d.cost)?'今回 '+d.cost.toFixed(3)+'円':'';}catch(e){$('photoAnalysisStatus').textContent='分析失敗：'+e.message;if(e.message==='ACCESS_DENIED')reset();}finally{busy=false;controls();}};$('meal').oninput=()=>{if(!pending){analysis=null;$('results').replaceChildren();controls();}};
-$('saveMeal').onclick=async()=>{if(busy||!analysis||finished)return;if(!token||Date.now()>=expires){$('saveStatus').textContent='再認証してください';return;}if(!pending){const items=Array.from($('results').querySelectorAll('article')).map(box=>Object.fromEntries(Array.from(box.querySelectorAll('input')).map(el=>[el.dataset.key,el.type==='number'?(el.value===''?null:Number(el.value)):el.value.trim()])));if(!$('mealDate').value||items.some(i=>!i.name||!i.amount||!['kcal','p','f','c'].every(k=>Number.isFinite(i[k])&&i[k]>=0))){$('saveStatus').textContent='日付・食品名・量・数値を確認してください';return;}const water=readWater();if(water===null){$('saveStatus').textContent='水分量を確認してください';return;}if(water>0)items[0].water=water;if(!confirm('実際の食事記録に保存します。よろしいですか？'))return;pending={analysisId:analysis.id,date:$('mealDate').value,mealType:$('mealType').value,items,images:analysis.images,photoNote:$('meal').value.trim()};}busy=true;controls();$('saveStatus').textContent='保存中…';try{const d=await request('saveMeal',pending);if(!d.ok)throw Error(d.error||'保存失敗');$('saveStatus').textContent='食事記録：保存済み / 写真：'+(d.photoSaved?'保存完了 '+d.photoCount+'枚':'未完了')+' / 食品マスタ：'+(d.pending?'未完了':'処理完了');if(!d.photoSaved||d.pending){$('saveMeal').textContent='同じ内容で再試行';return;}finished=true;pending=null;$('saveMeal').textContent='保存完了';await refreshPhotoData();}catch(e){$('saveStatus').textContent='保存結果未確認：'+e.message+'。同じ内容で再試行してください。';$('saveMeal').textContent='同じ内容で再試行';}finally{busy=false;controls();}};
+function foodImageSaveText(image){
+  if(!image)return '取得結果を確認できません';
+  const labels=[];
+  if(image.added)labels.push('公式画像を'+image.added+'件登録');
+  if(image.existing)labels.push('登録済みの画像を使用');
+  if(image.notFound)labels.push('対象商品の公式画像を確認できませんでした');
+  if(image.pending)labels.push('画像取得が未完了');
+  return labels.join('、')||'今回の取得対象なし';
+}
+
+function renderMealSaveResult(result){
+  const photo=result.photoSaved
+    ? (result.photoCount>0?result.photoCount+'枚保存しました':'添付なし')
+    : '未完了';
+  const master=[];
+  if(result.pending)master.push('未完了');
+  if(result.master?.added>0)master.push(result.master.added+'件を新規登録');
+  if(result.master?.skipped>0)master.push(result.master.skipped+'件は登録済み');
+  if(result.masterReason==='NO_CONFIRMED_MASTER')master.push('登録対象外（確認済みの栄養情報がないか、分析結果と保存内容が異なります）');
+  if(result.master?.invalid>0)master.push(result.master.invalid+'件が登録対象外');
+  const rows=[
+    ['今回の食事写真',photo],
+    ['食品マスタ',master.join('、')||'今回の登録結果は確認できません'],
+    ['食品マスタの商品画像',foodImageSaveText(result.imageResult)]
+  ];
+  const panel=document.createElement('section');
+  panel.className='meal-save-result';
+  const heading=document.createElement('strong');
+  heading.textContent='食事記録を保存しました';
+  const list=document.createElement('dl');
+  for(const [label,value] of rows){
+    const line=document.createElement('div');
+    const term=document.createElement('dt');
+    term.textContent=label;
+    const description=document.createElement('dd');
+    description.textContent=value;
+    line.append(term,description);
+    list.append(line);
+  }
+  panel.append(heading,list);
+  if(result.imageResult?.pending&&!result.pending&&result.photoSaved){
+    const retry=document.createElement('button');
+    retry.type='button';
+    retry.className='photo-action';
+    retry.textContent='画像取得を再試行';
+    retry.onclick=async()=>{
+      retry.disabled=true;
+      try{
+        const response=await request('retryFoodImages',{recordId:result.recordId});
+        if(!response.ok)throw Error('IMAGE_RETRY_FAILED');
+        renderMealSaveResult({...result,imageResult:response.imageResult});
+        if(response.imageResult?.added)await refreshPhotoData({loadMaster:true});
+      }catch(error){
+        retry.textContent='画像取得を再試行';
+        retry.disabled=false;
+        const message=panel.querySelector('.photo-image-retry-error')||document.createElement('p');
+        message.className='photo-image-retry-error';
+        message.textContent='画像を取得できませんでした。もう一度お試しください。';
+        panel.append(message);
+      }
+    };
+    panel.append(retry);
+  }
+  $('saveStatus').replaceChildren(panel);
+}
+$('saveMeal').onclick=async()=>{if(busy||!analysis||finished)return;if(!token||Date.now()>=expires){$('saveStatus').textContent='再認証してください';return;}if(!pending){const items=Array.from($('results').querySelectorAll('article')).map(box=>Object.fromEntries(Array.from(box.querySelectorAll('input')).map(el=>[el.dataset.key,el.type==='number'?(el.value===''?null:Number(el.value)):el.value.trim()])));if(!$('mealDate').value||items.some(i=>!i.name||!i.amount||!['kcal','p','f','c'].every(k=>Number.isFinite(i[k])&&i[k]>=0))){$('saveStatus').textContent='日付・食品名・量・数値を確認してください';return;}const water=readWater();if(water===null){$('saveStatus').textContent='水分量を確認してください';return;}if(water>0)items[0].water=water;if(!confirm('実際の食事記録に保存します。よろしいですか？'))return;pending={analysisId:analysis.id,date:$('mealDate').value,mealType:$('mealType').value,items,images:analysis.images,photoNote:$('meal').value.trim()};}busy=true;controls();$('saveStatus').textContent='保存中…';try{const d=await request('saveMeal',pending);if(!d.ok)throw Error(d.error||'保存失敗');renderMealSaveResult(d);if(!d.photoSaved||d.pending){$('saveMeal').textContent='同じ内容で再試行';return;}finished=true;pending=null;$('saveMeal').textContent='保存完了';await refreshPhotoData({loadMaster:!!d.imageResult?.added});}catch(e){$('saveStatus').textContent='保存結果未確認：'+e.message+'。同じ内容で再試行してください。';$('saveMeal').textContent='同じ内容で再試行';}finally{busy=false;controls();}};
 
 function readWater(){const el=$('mealWater');const v=Number(el.value);return el.validity.valid&&Number.isFinite(v)&&v>=0?v:null;}
 $('mealWater').oninput=controls;
