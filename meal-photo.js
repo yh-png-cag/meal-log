@@ -79,7 +79,7 @@ function renderPhotoGallery(){
     for(const [mealIndex,meal] of ['朝','昼','夜','間食'].entries()){
       const cell=document.createElement('div');
       cell.className='photo-cell';
-      const rows=appData.meals.filter(r=>r.date===date&&category(r.mealType)===meal);
+      const rows=appData.meals.filter(r=>r.date===date&&category(r.mealType)===meal&&!isWaterOnlyMealRow(r));
       const photos=photoRows.filter(r=>dateKey(r['日付'])===date&&category(r['食事区分'])===meal).sort((a,b)=>num(a['写真順'])-num(b['写真順']));
       const label=document.createElement('b');
       const mealLabel=document.createElement('span');
@@ -137,13 +137,14 @@ function renderPhotoGallery(){
           list.append(item);
         }
         details.append(subtitle,list);
-        more.textContent='もっと見る';
+        more.innerHTML='<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 6 5 5 5-5"/></svg>';
+        more.setAttribute('aria-label',meal+'の品目をもっと見る');
         more.setAttribute('aria-expanded','false');
         more.setAttribute('aria-controls',details.id);
         more.onclick=()=>{
           const expanded=details.hidden;
           details.hidden=!expanded;
-          more.textContent=expanded?'閉じる':'もっと見る';
+          more.setAttribute('aria-label',meal+(expanded?'の追加品目を閉じる':'の品目をもっと見る'));
           more.setAttribute('aria-expanded',String(expanded));
         };
         cell.append(more);

@@ -38,6 +38,10 @@ function parseRows(rows,kind){
   note:String(r[workoutHeaders.note]||'').trim()
  })).filter(r=>r.date);
 }
+function isWaterOnlyMealRow(row){
+ const waterEntry=row.name==='水分摂取'||(!row.name&&row.water>0);
+ return waterEntry&&row.kcal===0&&row.p===0&&row.f===0&&row.c===0;
+}
 function dayAggregate(rows,date){
  const matched=rows.filter(r=>r.date===date);if(!matched.length)return {date,recorded:false,entries:0,kcal:0,p:0,f:0,c:0,water:0};
  const sum=k=>matched.reduce((s,r)=>s+r[k],0);
@@ -76,7 +80,7 @@ function renderMealDetail(rows){
 function renderTrend(){
  const n=Number(document.querySelector('[data-range].active').dataset.range),days=aggregateRange(appData.meals,n),recorded=days.filter(d=>d.recorded);
   setText('trendTitle',`直近${n}日間`);const goalMacro=goals.p*4+goals.f*9+goals.c*4;
-  $('trendList').innerHTML=days.map(d=>{const grams=Math.max(0,d.p)+Math.max(0,d.f)+Math.max(0,d.c),progress=d.recorded?Math.min(100,Math.max(0,d.kcal/goals.kcal*100)):0;const pp=grams?Math.max(0,d.p)/grams*100:0,fp=grams?Math.max(0,d.f)/grams*100:0,cp=grams?Math.max(0,d.c)/grams*100:0;const summary=`<div class="day-row ${d.recorded?'':'missing'}"><span class="day-date">${displayDate(d.date,false)}</span><div class="trend-pfc" title="カロリー進捗 ${fmt(d.kcal)} / ${fmt(goals.kcal)} kcal。内訳 P ${fmt(d.p)}g / F ${fmt(d.f)}g / C ${fmt(d.c)}g"><div class="trend-pfc-fill" style="width:${progress}%"><span style="width:${pp}%;background:var(--p)"></span><span style="width:${fp}%;background:var(--f)"></span><span style="width:${cp}%;background:var(--c)"></span></div></div><span style="text-align:right">${d.recorded?fmt(d.kcal)+' kcal':'未記録'}</span></div>${d.recorded?`<div class="trend-legend"><span>P ${fmt(d.p,0)}g · F ${fmt(d.f,0)}g · C ${fmt(d.c,0)}g</span><span class="daily-water"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3C9 8 5 12 5 15a7 7 0 0 0 14 0c0-3-4-7-7-12Z"/></svg>${d.water>0?fmt(d.water):"—"} mL</span></div>`:''}`;return d.recorded?`<details class="meal-day-detail"><summary aria-label="${displayDate(d.date,false)} の食事明細">${summary}<span class="meal-day-chevron" aria-hidden="true"></span></summary>${renderMealDetail(appData.meals.filter(r=>r.date===d.date))}</details>`:summary}).join('');
+  $('trendList').innerHTML=days.map(d=>{const foods=appData.meals.filter(r=>r.date===d.date&&!isWaterOnlyMealRow(r));const grams=Math.max(0,d.p)+Math.max(0,d.f)+Math.max(0,d.c),progress=d.recorded?Math.min(100,Math.max(0,d.kcal/goals.kcal*100)):0;const pp=grams?Math.max(0,d.p)/grams*100:0,fp=grams?Math.max(0,d.f)/grams*100:0,cp=grams?Math.max(0,d.c)/grams*100:0;const summary=`<div class="day-row ${d.recorded?'':'missing'}"><span class="day-date">${displayDate(d.date,false)}</span><div class="trend-pfc" title="カロリー進捗 ${fmt(d.kcal)} / ${fmt(goals.kcal)} kcal。内訳 P ${fmt(d.p)}g / F ${fmt(d.f)}g / C ${fmt(d.c)}g"><div class="trend-pfc-fill" style="width:${progress}%"><span style="width:${pp}%;background:var(--p)"></span><span style="width:${fp}%;background:var(--f)"></span><span style="width:${cp}%;background:var(--c)"></span></div></div><span style="text-align:right">${d.recorded?fmt(d.kcal)+' kcal':'未記録'}</span></div>${d.recorded?`<div class="trend-legend"><span>P ${fmt(d.p,0)}g · F ${fmt(d.f,0)}g · C ${fmt(d.c,0)}g</span><span class="daily-water"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3C9 8 5 12 5 15a7 7 0 0 0 14 0c0-3-4-7-7-12Z"/></svg>${d.water>0?fmt(d.water):"—"} mL</span></div>`:''}`;return foods.length?`<details class="meal-day-detail"><summary aria-label="${displayDate(d.date,false)} の食事明細">${summary}<span class="meal-day-chevron" aria-hidden="true"></span></summary>${renderMealDetail(foods)}</details>`:summary}).join('');
  setText('trendNote',`記録日 ${recorded.length} / ${n} 日。未記録日は平均から除外。`);
 
 }
