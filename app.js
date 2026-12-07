@@ -60,6 +60,7 @@ function renderMeal(){
  setText('pfcCurrent',`PFC合計 ${today.recorded?fmt(gramsPfc):'—'} g`);setText('pfcGoal',`目標 ${fmt(g.kcal)} kcal`);
  setText('pLegend',today.recorded?`${fmt(today.p)}g · ${gramsPfc?fmt(today.p/gramsPfc*100):'0'}%`:'—');setText('fLegend',today.recorded?`${fmt(today.f)}g · ${gramsPfc?fmt(today.f/gramsPfc*100):'0'}%`:'—');setText('cLegend',today.recorded?`${fmt(today.c)}g · ${gramsPfc?fmt(today.c/gramsPfc*100):'0'}%`:'—');
  setText('pDiff',today.recorded?diffLabel(today.p,g.p,'g'):'—');setText('fDiff',today.recorded?diffLabel(today.f,g.f,'g'):'—');setText('cDiff',today.recorded?diffLabel(today.c,g.c,'g'):'—');
+ for(const key of ['p','f','c']){const target=g[key],actual=today[key];$(key+'GoalFill').style.width=today.recorded&&target>0?Math.min(100,Math.max(0,actual/target*100))+'%':'0%';}
  setText('todayNote',today.recorded?`食事記録 ${today.entries} 件`:'今日はまだ記録がありません（0として扱いません）。');
  renderTrend();renderMealAverage();
 }
@@ -225,14 +226,14 @@ function renderWeight(){
  let svg='<text x="4" y="12" fill="#4285c5">kg</text><text x="346" y="12" text-anchor="end" fill="#c87925">%</text>';
  for(let i=0;i<=4;i++){
   const yy=22+i*41;
-  svg+='<line x1="40" x2="310" y1="'+yy+'" y2="'+yy+'" stroke="#e4e8e4" stroke-dasharray="3 3"/>';
+  svg+='<line x1="40" x2="310" y1="'+yy+'" y2="'+yy+'" stroke="#e9ede9" stroke-dasharray="3 3"/>';
   svg+='<text x="34" y="'+(yy+4)+'" text-anchor="end" fill="#4285c5">'+fmt(left.max-(left.max-left.min)*i/4,1)+'</text>';
   svg+='<text x="316" y="'+(yy+4)+'" fill="#c87925">'+fmt(right.max-(right.max-right.min)*i/4,1)+'</text>';
  }
  svg+='<path d="M40 22V186H310V22" fill="none" stroke="#bfc7c1"/>';
  for(const [key,axis,color] of [['weight',left,'#4285c5'],['fat',right,'#c87925']]){
   const points=days.map((r,i)=>r[key]===null?null:[x(i),y(r[key],axis),i]).filter(Boolean);
-  svg+='<polyline fill="none" stroke="'+color+'" stroke-width="2" stroke-linejoin="round" points="'+points.map(p=>p.slice(0,2).join(',')).join(' ')+'"/>';
+  svg+='<polyline fill="none" stroke="'+color+'" stroke-width="2.3" stroke-linejoin="round" points="'+points.map(p=>p.slice(0,2).join(',')).join(' ')+'"/>';
   for(const p of points)svg+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="3" fill="'+color+'"/>';
  }
  for(const i of [0,Math.round((days.length-1)/3),Math.round((days.length-1)*2/3),days.length-1])svg+='<text x="'+x(i)+'" y="207" text-anchor="middle" fill="#727a75">'+displayDate(days[i].date,false)+'</text>';
