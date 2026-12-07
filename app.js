@@ -192,7 +192,7 @@ function connectGoogle(){
 $('connectBtn').addEventListener('click',connectGoogle);
 setText('stamp','Googleアカウント未接続');
 
-let weightRange=30;
+let weightRange=7;
 function healthNumber(v){
  if(v==null||String(v).trim()==='')return null;
  const n=Number(String(v).replace(/,/g,'').replace(/%$/,''));
