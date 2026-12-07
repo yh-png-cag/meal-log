@@ -107,14 +107,19 @@ function indexFoodMasterImages(rows){
   }
   return images;
 }
-function registeredFoodPhotos(rows){
+function registeredFoodPhotos(rows, mealPhotos){
+  const photoRecordIds=new Set(mealPhotos.map(photo=>String(photo['記録ID']??'').trim()));
+  // Older photos without a record ID retain the original meal-slot priority.
+  if(photoRecordIds.has(''))return [];
   const photos=[];
   const seen=new Set();
   for(const row of rows){
+    const recordId=String(row.raw?.['記録ID']??'').trim();
+    if(mealPhotos.length&&(!recordId||photoRecordIds.has(recordId)))continue;
     const id=foodMasterImages.get(foodImageKey(row.name));
     if(!id||seen.has(id))continue;
     seen.add(id);
-    photos.push({'写真ファイルID':id});
+    photos.push({'写真ファイルID':id,registered:true});
     if(photos.length===4)break;
   }
   return photos;
@@ -210,11 +215,12 @@ async function loadThumb(job){
     job.loading=false;
   }
 }
-function makeMosaic(photos,gen,registered=false){
+function makeMosaic(photos,gen){
   const mosaic=document.createElement('div');
   mosaic.className='photo-mosaic';
   mosaic.dataset.count=String(photos.length);
   for(const row of photos){
+    const registered=row.registered===true;
     const btn=document.createElement('button');
     btn.className='photo-thumb';
     btn.type='button';
@@ -321,21 +327,17 @@ function renderPhotoGallery(){
         label.append(kcalLabel);
       }
       cell.append(label);
-      if(photos.length){
-        cell.append(makeMosaic(photos.slice(0,4),gen));
-      }else{
-        const registered=registeredFoodPhotos(rows);
-        if(registered.length)cell.append(makeMosaic(registered,gen,true));
-      }
-      if(photos.length>4){
+      const galleryPhotos=[...photos,...registeredFoodPhotos(rows,photos)];
+      if(galleryPhotos.length)cell.append(makeMosaic(galleryPhotos.slice(0,4),gen));
+      if(galleryPhotos.length>4){
         const extra=document.createElement('details');
         extra.className='photo-extra';
         const summary=document.createElement('summary');
-        summary.textContent='ほか '+(photos.length-4)+'枚';
+        summary.textContent='ほか '+(galleryPhotos.length-4)+'枚';
         extra.append(summary);
         extra.addEventListener('toggle',()=>{
           if(extra.open&&extra.children.length===1){
-            for(let k=4;k<photos.length;k+=4)extra.append(makeMosaic(photos.slice(k,k+4),gen));
+            for(let k=4;k<galleryPhotos.length;k+=4)extra.append(makeMosaic(galleryPhotos.slice(k,k+4),gen));
           }
         });
         cell.append(extra);
