@@ -34,6 +34,31 @@ function pumpPhotos(){while(photoActive<2&&photoJobs.length){const job=photoJobs
 function enqueuePhoto(job){if(job.gen!==photoGeneration||job.loading||job.loaded)return;job.loading=true;photoJobs.push(job);pumpPhotos();}
 async function loadThumb(job){const {id,btn,gen}=job;try{if(!token||Date.now()>=expires)throw Error('再接続');let data=photoCache.get(id);if(!data){const d=await request('getMealPhoto',{fileId:id});if(!d.ok||typeof d.image!=='string'||!d.image.startsWith('data:image/jpeg;base64,'))throw Error('取得失敗');data=d.image;if(gen!==photoGeneration)return;if(photoCache.size>=12)photoCache.delete(photoCache.keys().next().value);photoCache.set(id,data);}if(gen!==photoGeneration)return;const img=document.createElement('img');img.src=data;img.alt='食事写真';btn.replaceChildren(img);job.loaded=true;btn.onclick=()=>{const large=document.createElement('img');large.src=data;large.alt='食事写真';$('photoLarge').replaceChildren(large);$('photoDialog').showModal();};}catch(e){btn.textContent='再試行';}finally{job.loading=false;}}
 function makeMosaic(photos,gen){const mosaic=document.createElement('div');mosaic.className='photo-mosaic';mosaic.dataset.count=String(photos.length);for(const r of photos){const btn=document.createElement('button');btn.className='photo-thumb';btn.type='button';btn.textContent='写真';btn.setAttribute('aria-label','写真を拡大');const job={id:String(r['写真ファイルID']),btn,gen,loading:false,loaded:false};btn.onclick=()=>enqueuePhoto(job);btn._photoJob=job;mosaic.append(btn);if(observer)observer.observe(btn);else enqueuePhoto(job);}return mosaic;}
+function makePhotoDayDetails(foodsByMeal){
+  const details=document.createElement('details');
+  details.className='photo-day-details';
+  const summary=document.createElement('summary');
+  summary.innerHTML='<span class="photo-day-details-show">詳細を表示</span><span class="photo-day-details-hide">詳細を閉じる</span><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 6 5 5 5-5"/></svg>';
+  const panel=document.createElement('div');
+  panel.className='photo-day-detail-content';
+  details.append(summary,panel);
+  details.addEventListener('toggle',()=>{
+    if(!details.open||panel.childElementCount)return;
+    for(const [meal,rows] of foodsByMeal){
+      if(!rows.length)continue;
+      const heading=document.createElement('strong');
+      heading.textContent=meal;
+      const list=document.createElement('ul');
+      for(const row of rows){
+        const item=document.createElement('li');
+        item.textContent=row.name||'名称未入力';
+        list.append(item);
+      }
+      panel.append(heading,list);
+    }
+  });
+  return details;
+}
 function renderPhotoGallery(){
   const gen=++photoGeneration;
   photoJobs=[];
@@ -54,6 +79,7 @@ function renderPhotoGallery(){
   if(!appData){root.textContent='Googleに接続してください。';return;}
 
   const visibleNames=3;
+  const mealCategories=['朝','昼','夜','間食'];
   for(let i=0;i<photoRange;i++){
     const date=dateOffset(photoOffset-i);
     const day=document.createElement('section');
@@ -76,10 +102,17 @@ function renderPhotoGallery(){
     const grid=document.createElement('div');
     grid.className='photo-grid'+(photoRange===1?'':' compact');
     day.append(heading,grid);
-    for(const [mealIndex,meal] of ['朝','昼','夜','間食'].entries()){
+    const foodsByMeal=new Map([...mealCategories,'その他'].map(meal=>[meal,[]]));
+    let hasFoods=false;
+    for(const row of appData.meals){
+      if(row.date!==date||isWaterOnlyMealRow(row))continue;
+      foodsByMeal.get(category(row.mealType)||'その他').push(row);
+      hasFoods=true;
+    }
+    for(const meal of mealCategories){
       const cell=document.createElement('div');
       cell.className='photo-cell';
-      const rows=appData.meals.filter(r=>r.date===date&&category(r.mealType)===meal&&!isWaterOnlyMealRow(r));
+      const rows=foodsByMeal.get(meal);
       const photos=photoRows.filter(r=>dateKey(r['日付'])===date&&category(r['食事区分'])===meal).sort((a,b)=>num(a['写真順'])-num(b['写真順']));
       const label=document.createElement('b');
       const mealLabel=document.createElement('span');
@@ -120,38 +153,9 @@ function renderPhotoGallery(){
       if(!rows.length&&!photos.length)names.textContent='—';
       cell.append(names);
 
-      if(rows.length>visibleNames){
-        const more=document.createElement('button');
-        more.type='button';
-        more.className='photo-name-more';
-        const details=document.createElement('div');
-        details.className='photo-name-details';
-        details.id='photo-names-'+i+'-'+mealIndex;
-        details.hidden=true;
-        const subtitle=document.createElement('strong');
-        subtitle.textContent=meal+'の残り'+(rows.length-visibleNames)+'品';
-        const list=document.createElement('ul');
-        for(const row of rows.slice(visibleNames)){
-          const item=document.createElement('li');
-          item.textContent=row.name;
-          list.append(item);
-        }
-        details.append(subtitle,list);
-        more.innerHTML='<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 6 5 5 5-5"/></svg>';
-        more.setAttribute('aria-label',meal+'の品目をもっと見る');
-        more.setAttribute('aria-expanded','false');
-        more.setAttribute('aria-controls',details.id);
-        more.onclick=()=>{
-          const expanded=details.hidden;
-          details.hidden=!expanded;
-          more.setAttribute('aria-label',meal+(expanded?'の追加品目を閉じる':'の品目をもっと見る'));
-          more.setAttribute('aria-expanded',String(expanded));
-        };
-        cell.append(more);
-        day.append(details);
-      }
       grid.append(cell);
     }
+    if(hasFoods)day.append(makePhotoDayDetails(foodsByMeal));
     root.append(day);
   }
 }

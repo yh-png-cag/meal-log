@@ -49,12 +49,16 @@ small,.muted,.summary{color:var(--muted)}small{font-size:12px}
 .photo-name-lines{min-width:0;flex:0 0 45px;margin-top:3px;font-size:11px;line-height:15px;overflow:hidden}
 .photo-grid.compact .photo-name-lines{font-size:9.5px}
 .photo-name-item{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.photo-cell .photo-name-more{align-self:center;display:grid;place-items:center;width:34px;min-height:24px;margin-top:auto;padding:0;border:0;border-radius:6px;background:transparent;color:#235437;cursor:pointer}
-.photo-cell .photo-name-more:focus-visible{outline:2px solid #235437;outline-offset:1px}
-.photo-cell .photo-name-more[aria-expanded="true"]{background:#e2eee1}
-.photo-cell .photo-name-more[aria-expanded="true"] svg{transform:rotate(180deg)}
-.photo-name-details{margin-top:7px;padding:8px 10px;border:1px solid #d5e3d6;border-radius:9px;background:#f3f8f2;font-size:12px;overflow-wrap:anywhere}
-.photo-name-details ul{margin:4px 0 0;padding-left:1.4em}
+.photo-day-details{margin-top:2px}
+.photo-day-details>summary{display:flex;align-items:center;justify-content:center;gap:4px;width:max-content;min-height:30px;margin:auto;padding:0 10px;border-radius:6px;color:#235437;font-size:11px;font-weight:650;cursor:pointer;list-style:none}
+.photo-day-details>summary::-webkit-details-marker{display:none}
+.photo-day-details>summary:focus-visible{outline:2px solid #235437;outline-offset:1px}
+.photo-day-details-hide,.photo-day-details[open] .photo-day-details-show{display:none}
+.photo-day-details[open] .photo-day-details-hide{display:inline}
+.photo-day-details[open]>summary svg{transform:rotate(180deg)}
+.photo-day-detail-content{margin-top:4px;padding:8px 10px;border:1px solid #d5e3d6;border-radius:9px;background:#f3f8f2;font-size:12px;overflow-wrap:anywhere}
+.photo-day-detail-content ul{margin:2px 0 0;padding-left:1.4em}
+.photo-day-detail-content ul+strong{display:block;margin-top:6px}
 
 /* Visual polish: existing range controls deliberately unchanged. */
 :root{--muted:#626e66;--line:#e1e7e2}
@@ -178,5 +182,5 @@ header{margin-bottom:14px;gap:8px}
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="config.js"></script>
 <script src="app.js?v=ui-20261207j"></script>
-<script src="meal-photo.js?v=20261207j"></script></body>
+<script src="meal-photo.js?v=20261207k"></script></body>
 </html>
