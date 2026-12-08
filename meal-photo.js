@@ -2,7 +2,7 @@
 const endpoint='https://script.google.com/macros/s/AKfycbz5CGWRV2rFcNGkxafDdiXCI8IZqBUMXK6Hb7PPTX1oBkCWc3lWXnCvl9Wy3lKFokZuWw/exec';
 let token='',expires=0,images=[],processing=false,busy=false,budgetStopped=false; let analysis=null,pending=null,waterPending=null,finished=false; $('mealDate').value=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tokyo'}).format(new Date());
 function showBudget(b){if(!b||!Number.isFinite(b.used)||b.used<0||!Number.isFinite(b.limit)||b.limit<=0||!Number.isFinite(b.remaining))return false;budgetStopped=b.stopped===true;$('budgetText').textContent=String(b.month||'')+'：'+b.used.toFixed(2)+' / '+b.limit+'円（残り '+b.remaining+'円）';const p=$('budgetProgress');p.hidden=false;p.max=b.limit;p.value=Math.min(b.used,b.limit);$('budgetNote').textContent=(budgetStopped?'安全余裕を確保するためAI分析を停止しました。':b.warning?'予算の注意水準に達しました。':'')+' 税金等は含まない概算です。';return true;}
-function controls(){ $('openPhotoForm').classList.toggle('hidden',!$('photoForm').classList.contains('hidden')); $('closePhotoForm').disabled=busy||!!pending||!!waterPending; $('saveMeal').disabled=busy||processing||!token||!analysis||finished||!!waterPending; for(const id of ['mealDate','mealType','meal','mealWater'])$(id).disabled=busy||!!pending||!!waterPending||finished; for(const b of document.querySelectorAll('[data-water]'))b.disabled=busy||!!pending||!!waterPending||finished; $('saveWater').disabled=busy||processing||!token||!!pending||finished||(!waterPending&&(analysis||images.length||$('meal').value.trim()||!(Number($('mealWater').value)>0))); for(const el of $('results').querySelectorAll('input'))el.disabled=busy||!!pending;for(const id of ['cameraBtn','pickBtn'])$(id).disabled=processing||busy||!!pending||!!waterPending||finished;$('analyze').disabled=processing||busy||!!pending||!!waterPending||finished||!token||budgetStopped;for(const b of $('photos').querySelectorAll('button'))b.disabled=busy||processing||!!pending;}
+function controls(){ $('openPhotoForm').classList.toggle('hidden',!$('photoForm').classList.contains('hidden')); $('closePhotoForm').disabled=busy||!!favoritePending||!!pending||!!waterPending; $('saveMeal').disabled=busy||processing||!!favoritePending||!token||!analysis||finished||!!waterPending; for(const id of ['mealDate','mealType','meal','mealWater'])$(id).disabled=busy||!!favoritePending||!!pending||!!waterPending||finished; for(const b of document.querySelectorAll('[data-water]'))b.disabled=busy||!!favoritePending||!!pending||!!waterPending||finished; $('saveWater').disabled=busy||processing||!!favoritePending||!token||!!pending||finished||(!waterPending&&(analysis||images.length||$('meal').value.trim()||!(Number($('mealWater').value)>0))); for(const el of $('results').querySelectorAll('input'))el.disabled=busy||!!favoritePending||!!pending;for(const id of ['cameraBtn','pickBtn'])$(id).disabled=processing||busy||!!favoritePending||!!pending||!!waterPending||finished;$('analyze').disabled=processing||busy||!!favoritePending||!!pending||!!waterPending||finished||!token||budgetStopped;for(const b of $('photos').querySelectorAll('button'))b.disabled=busy||processing||!!favoritePending||!!pending;syncFavoriteControls();}
 function renderPhotos(){$('photos').replaceChildren();images.forEach((item,i)=>{const row=document.createElement('div');row.style.cssText='display:flex;align-items:center;gap:12px;margin:8px 0';const img=document.createElement('img');img.src=item;img.alt='写真 '+(i+1);img.style.cssText='width:88px;height:88px;object-fit:cover;border-radius:8px';const label=document.createElement('span');label.textContent='JPEG '+Math.round(item.length*0.75/1024)+' KB';const b=document.createElement('button');b.textContent='削除';b.onclick=()=>{if(busy||processing||pending)return;analysis=null;$('results').replaceChildren();images.splice(i,1);renderPhotos();controls();};row.append(img,label,b);$('photos').append(row);});}
 async function convert(file){if(file.size>30*1024*1024)throw Error('元画像が30MBを超えています');const url=URL.createObjectURL(file);try{const img=new Image();img.src=url;await img.decode();if(!img.naturalWidth||!img.naturalHeight)throw Error('画像を読み込めません');const canvas=document.createElement('canvas');const scale=Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight));canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);for(const q of [.86,.72,.55,.4]){const data=canvas.toDataURL('image/jpeg',q);if(data.startsWith('data:image/jpeg;base64,')&&data.length<=1200000)return data;}throw Error('画像を十分に圧縮できません');}finally{URL.revokeObjectURL(url);}}
 async function addFiles(files){if(processing||busy||pending)return;analysis=null;$('results').replaceChildren();processing=true;controls();let errors=[];try{for(const file of files){if(images.length>=5){errors.push('最大5枚までです');break;}try{const data=await convert(file);if(images.reduce((n,x)=>n+x.length,0)+data.length>6000000)throw Error('合計容量超過');images.push(data);}catch(e){errors.push(file.name+'：変換できません。HEIC非対応の場合はJPEGまたはPNGでお試しください。');}}}finally{processing=false;renderPhotos();controls();$('photoStatus').textContent=images.length+' / 5枚'+(errors.length?' — '+errors.join(' / '):'');}}
@@ -118,6 +118,126 @@ function registeredFoodPhotos(rows, mealPhotos){
   }
   return photos;
 }
+let favoriteFoods=new Map(),favoriteId='',favoritePending=null;
+function favoriteBasis(value){
+  const text=String(value??'').normalize('NFKC').trim();
+  const matched=text.match(/^(\d+(?:\.\d+)?)\s*(g|kg|mL|L|杯|枚|個|食|本|袋|パック|切れ)(?![A-Za-z])/i);
+  if(!matched)return {amount:1,unit:'基準量分'};
+  const amount=Number(matched[1]);
+  return amount>0&&Number.isFinite(amount)?{amount,unit:matched[2]}:{amount:1,unit:'基準量分'};
+}
+function loadFavoriteChoices(rows){
+  const seen=new Map();
+  for(const row of rows){
+    const id=String(row['商品ID']??'').trim();
+    if(!id)continue;
+    if(seen.has(id)){seen.set(id,null);continue;}
+    const name=String(row['商品名']??'').trim();
+    const basis=String(row['基準量']??'').trim();
+    const checked=row['よく使う']===true||String(row['よく使う']).trim().toUpperCase()==='TRUE';
+    const columns={kcal:'カロリー(kcal)',p:'たんぱく質P(g)',f:'脂質F(g)',c:'炭水化物C(g)'};
+    const values=Object.fromEntries(Object.entries(columns).map(([key,column])=>{
+      const value=String(row[column]??'').trim();
+      return [key,value===''?NaN:Number(value)];
+    }));
+    const valid=checked&&name&&basis&&['official','label'].includes(row['情報源'])&&Object.values(values).every(n=>Number.isFinite(n)&&n>=0);
+    seen.set(id,valid?{id,name,basis,values,...favoriteBasis(basis)}:null);
+  }
+  favoriteFoods=new Map([...seen].filter(([,food])=>food));
+  if(!favoriteFoods.has(favoriteId)&&!favoritePending)favoriteId='';
+  const buttons=[];
+  for(const [id,food] of favoriteFoods){
+    const button=document.createElement('button');
+    button.type='button';
+    button.className='favorite-option';
+    button.textContent=food.name;
+    button.dataset.favoriteId=id;
+    button.onclick=()=>{
+      favoriteId=id;
+      $('favoriteAmount').value=food.amount;
+      $('favoriteStatus').textContent='';
+      syncFavoriteControls();
+    };
+    buttons.push(button);
+  }
+  $('favoriteList').replaceChildren(...buttons);
+  $('favoriteEmpty').hidden=buttons.length>0;
+  syncFavoriteControls();
+}
+
+function favoriteQuantityStep(food){return ['g','ml'].includes(food.unit.toLowerCase())?1:0.5;}
+
+function syncFavoriteControls(){
+  const food=favoriteFoods.get(favoriteId);
+  const input=$('favoriteAmount');
+  const amount=input.valueAsNumber;
+  const valid=!!food&&Number.isFinite(amount)&&amount>0;
+  const locked=busy||processing||!!pending||!!waterPending||photoRole!=='owner'||!token;
+  $('favoriteSelection').hidden=!food&&!favoritePending;
+  $('favoriteSave').disabled=locked||(!valid&&!favoritePending);
+  $('favoriteSave').textContent=favoritePending&&!busy?'同じ内容で再試行':'この内容で保存';
+  input.disabled=locked||!!favoritePending;
+  $('favoriteLess').disabled=input.disabled||!valid||amount<=favoriteQuantityStep(food);
+  $('favoriteMore').disabled=input.disabled||!valid;
+  for(const button of $('favoriteList').children){
+    button.disabled=locked||!!favoritePending;
+    button.setAttribute('aria-pressed',String(button.dataset.favoriteId===favoriteId));
+  }
+  if(!food)return;
+  $('favoriteUnit').textContent='量（'+food.unit+'）';
+  const fmtValue=key=>Number((food.values[key]*amount/food.amount).toFixed(2)).toLocaleString('ja-JP');
+  $('favoriteMacros').textContent=valid?fmtValue('kcal')+' kcal　P '+fmtValue('p')+' g / F '+fmtValue('f')+' g / C '+fmtValue('c')+' g':'量を入力してください';
+  $('favoriteBasisNote').textContent='食品マスタの基準量 '+food.basis;
+}
+
+const favoriteErrors={
+  FAVORITE_UNAVAILABLE:'食品マスタのチェックや栄養値が変更されました。再読み込み後に選び直してください。',
+  FAVORITE_CHANGED:'食品マスタの基準量か栄養値が変更されました。再読み込み後に選び直してください。',
+  INVALID_FAVORITE_AMOUNT:'食品と量を確認してください。',
+  INVALID_MEAL_RECORD:'食事日・区分・量を確認してください。',
+  ACCESS_DENIED:'再認証してください。'
+};
+$('favoriteAmount').oninput=()=>{$('favoriteStatus').textContent='';syncFavoriteControls();};
+for(const [id,direction] of [['favoriteLess',-1],['favoriteMore',1]]){
+  $(id).onclick=()=>{
+    const food=favoriteFoods.get(favoriteId);
+    const input=$('favoriteAmount');
+    const step=favoriteQuantityStep(food);
+    input.value=Number((input.valueAsNumber+direction*step).toFixed(4));
+    input.oninput();
+  };
+}
+$('favoriteSave').onclick=async()=>{
+  if($('favoriteSave').disabled)return;
+  if(Date.now()>=expires){$('favoriteStatus').textContent='再認証してください。';return;}
+  if(!favoritePending){
+    if(!$('mealDate').value){$('favoriteStatus').textContent='食事日を入力してください。';return;}
+    const food=favoriteFoods.get(favoriteId);
+    favoritePending={recordId:crypto.randomUUID(),masterId:food.id,date:$('mealDate').value,mealType:$('mealType').value,amount:$('favoriteAmount').valueAsNumber,basis:food.basis,values:food.values};
+  }
+  busy=true;
+  controls();
+  $('favoriteStatus').textContent='保存中…';
+  try{
+    const result=await request('saveFavoriteMeal',favoritePending);
+    if(!result.ok){
+      const message=favoriteErrors[result.error];
+      if(!message)throw Error(result.error||'保存結果未確認');
+      if(result.error!=='ACCESS_DENIED')favoritePending=null;
+      $('favoriteStatus').textContent=message;
+      return;
+    }
+    favoritePending=null;
+    $('favoriteStatus').textContent='食事記録に保存しました。';
+    await refreshPhotoData();
+  }catch(error){
+    $('favoriteStatus').textContent='保存結果を確認できませんでした。同じ内容で再試行してください。';
+  }finally{
+    busy=false;
+    controls();
+  }
+};
+
 async function sheetRead(range){const cfg=window.MEAL_CONFIG;const res=await fetch('https://sheets.googleapis.com/v4/spreadsheets/'+encodeURIComponent(cfg.spreadsheetId)+'/values/'+encodeURIComponent(range),{headers:{Authorization:'Bearer '+token}});if(!res.ok)throw Error('シート取得失敗 '+res.status);return rowsAsObjects((await res.json()).values||[]);}
 async function refreshPhotoData({loadMaster=false}={}){
   const activeToken=token;
@@ -125,12 +245,12 @@ async function refreshPhotoData({loadMaster=false}={}){
     const [meals,photos,master]=await Promise.all([
       sheetRead('食事記録!A:L'),
       sheetRead('食事写真!A:G'),
-      loadMaster?sheetRead('食品マスタ!A:K').catch(()=>[]):null
+      loadMaster?sheetRead('食品マスタ!A:L').catch(()=>[]):null
     ]);
     if(token!==activeToken)return;
     appData.meals=parseRows(meals,'meal');
     photoRows=photos;
-    if(master)foodMasterImagesById=indexFoodMasterImages(master);
+    if(master){foodMasterImagesById=indexFoodMasterImages(master);loadFavoriteChoices(master);}
     renderMeal();
   }catch(e){
     if(token===activeToken)$('photoAuthStatus').textContent='データ更新失敗：'+e.message+'。再読み込みしてください。';
@@ -144,6 +264,7 @@ window.mealPhotoConnect=async response=>{
   photoCache=new Map();
   foodMasterImagesById=new Map();
   photoRows=[];
+  loadFavoriteChoices([]);
   $('openPhotoForm').disabled=true;
   try{
     const d=await request('checkAuth');
@@ -161,7 +282,7 @@ window.mealPhotoConnect=async response=>{
   controls();
 };
 $('navPhoto').onclick=()=>{setScreen('photo');if($('photoForm').classList.contains('hidden'))$('openPhotoForm').click();};
-$('openPhotoForm').onclick=()=>{if(photoRole!=='owner')return;$('photoForm').classList.remove('hidden');if(finished){analysis=null;finished=false;images=[];renderPhotos();$('meal').value='';$('mealWater').value='';$('saveWater').textContent='水分のみ登録する';$('results').replaceChildren();$('saveStatus').textContent='';$('saveMeal').textContent='確認して保存する';} if(!analysis&&!pending&&!waterPending)$('mealDate').value=dateOffset(0);controls();};
+$('openPhotoForm').onclick=()=>{if(photoRole!=='owner')return;$('photoForm').classList.remove('hidden');if(finished){$('favoriteStatus').textContent='';analysis=null;finished=false;images=[];renderPhotos();$('meal').value='';$('mealWater').value='';$('saveWater').textContent='水分のみ登録する';$('results').replaceChildren();$('saveStatus').textContent='';$('saveMeal').textContent='確認して保存する';} if(!analysis&&!pending&&!waterPending)$('mealDate').value=dateOffset(0);controls();};
 $('closePhotoForm').onclick=()=>{$('photoForm').classList.add('hidden');controls();};
 document.querySelectorAll('[data-photo-range]').forEach(b=>b.onclick=()=>{photoRange=Number(b.dataset.photoRange);photoOffset=0;document.querySelectorAll('[data-photo-range]').forEach(x=>{x.classList.toggle('active',x===b);x.setAttribute('aria-pressed',String(x===b));});renderPhotoGallery();});
 $('photoPrev').onclick=()=>{photoOffset-=photoRange;renderPhotoGallery();};$('photoNext').onclick=()=>{photoOffset=Math.min(0,photoOffset+photoRange);renderPhotoGallery();};

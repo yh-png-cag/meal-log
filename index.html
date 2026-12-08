@@ -135,6 +135,25 @@ header{margin-bottom:14px;gap:8px}
 #photoLarge img{display:block;object-fit:contain;margin:6px auto}
 #photoDateLabel{font-size:13px}
 
+#favorites{margin:10px 0 14px;padding:12px;border:1px solid #d4e4d7;border-radius:10px;background:#f2f8f3}
+#favorites{margin:10px 0 0}
+#favorites summary{display:flex;justify-content:space-between;align-items:center;min-height:28px;list-style:none;cursor:pointer;font-size:14px;font-weight:700;color:#234936}
+#favorites summary::-webkit-details-marker{display:none}
+#favorites summary::after{content:"";border:solid currentColor;border-width:0 2px 2px 0;width:6px;height:6px;transform:rotate(45deg);margin-right:4px;margin-top:-3px}
+#favorites[open] summary{margin-bottom:8px}
+#favorites[open] summary::after{transform:rotate(225deg);margin-top:4px}
+.favorite-list{display:grid;gap:6px}
+#favorites .favorite-option{background:white;color:#254435;border:1px solid #cbded0;min-height:38px;font-size:13px;text-align:left;padding:6px 9px}
+#favorites .favorite-option[aria-pressed="true"]{background:#dcece0;border-color:#5c896c;font-weight:700}
+.favorite-quantity{display:flex;align-items:end;gap:6px;margin-top:5px}
+.favorite-quantity label{flex:none;margin:0;align-self:center;white-space:nowrap}
+.favorite-quantity input{display:block;flex:1;min-width:0;width:100%;margin:0}
+.favorite-quantity button{flex:0 0 38px;width:38px;min-height:38px}
+.favorite-macros{background:white;border-radius:7px;padding:7px;margin:8px 0;color:#2d533c;font-size:12px}
+#favoriteSave{width:100%;min-height:40px}
+#favoriteStatus{margin:5px 0 0}
+#favoriteStatus:empty{display:none}
+
 </style>
 </head>
 <body>
@@ -170,7 +189,19 @@ header{margin-bottom:14px;gap:8px}
     <p id="mealAverageNote" class="summary">Googleに接続してください。</p>
   </div>
 </section>
-<section id="photoScreen" class="hidden"><div class="panel"><button id="openPhotoForm" class="photo-action" disabled style="width:100%">＋ 食事を登録する</button><p id="photoAuthStatus" class="summary">Googleに接続してください。</p><div id="photoForm" class="photo-form hidden"><div class="sectionhead"><h2 style="margin:0">食事登録</h2><button id="closePhotoForm" class="photo-x" aria-label="閉じる">×</button></div><p id="photoAnalysisStatus" role="status"></p><div class="photo-date"><label>食事日 <input id="mealDate" type="date"></label> <label>区分 <select id="mealType"><option>朝</option><option>昼</option><option>夜</option><option>間食</option></select></label></div><div class="photo-pick"><button id="cameraBtn" type="button">写真を撮る</button><button id="pickBtn" type="button">写真を選ぶ</button></div><input id="camera" type="file" accept="image/*" capture="environment" hidden><input id="picker" type="file" accept="image/*,.heic,.heif" multiple hidden><p id="photoStatus" role="status">最大5枚</p><div id="photos"></div><label for="meal">食事内容・補足情報（任意）</label><textarea id="meal" rows="4" maxlength="2000" placeholder="例：セブンの辛子明太子おにぎり1個"></textarea><div class="water-entry"><label for="mealWater">水分摂取量（mL・任意）</label><input id="mealWater" type="number" min="0" step="any" inputmode="decimal" placeholder="摂取量を入力"><div class="water-quick"><button type="button" data-water="100">100</button><button type="button" data-water="200">200</button><button type="button" data-water="300">300</button><button type="button" data-water="500">500</button></div></div><button id="analyze" disabled>AIで分析する</button><section id="results" aria-live="polite"></section><div id="saveStatus" role="status"></div><button id="saveMeal" disabled>確認して保存する</button><button id="saveWater" type="button" disabled>水分のみ登録する</button></div></div><section id="budgetPanel" style="background:#f2f4f3;border-radius:8px;padding:12px;margin:16px 0"><strong>今月のAI利用料金（概算）</strong><p id="budgetText" role="status">分析後に表示します</p><progress id="budgetProgress" max="500" value="0" style="width:100%" hidden></progress><p id="lastCost" class="summary"></p><p id="budgetNote" style="font-size:13px">税金等は含まない概算です。</p></section></section><dialog id="photoDialog" class="photo-dialog"><button id="photoDialogClose" class="photo-x" aria-label="閉じる">×</button><p id="photoPosition" aria-live="polite"></p><div id="photoLarge" aria-live="polite"></div><div id="photoDialogNav" class="sectionhead"><button type="button" id="photoDialogPrev" class="settings-btn">前へ</button><button type="button" id="photoDialogNext" class="settings-btn">次へ</button></div></dialog><section id="workoutScreen" class="hidden">
+<section id="photoScreen" class="hidden"><div class="panel"><button id="openPhotoForm" class="photo-action" disabled style="width:100%">＋ 食事を登録する</button><p id="photoAuthStatus" class="summary">Googleに接続してください。</p><div id="photoForm" class="photo-form hidden"><div class="sectionhead"><h2 style="margin:0">食事登録</h2><button id="closePhotoForm" class="photo-x" aria-label="閉じる">×</button></div><p id="photoAnalysisStatus" role="status"></p><div class="photo-date"><label>食事日 <input id="mealDate" type="date"></label> <label>区分 <select id="mealType"><option>朝</option><option>昼</option><option>夜</option><option>間食</option></select></label></div><div class="photo-pick"><button id="cameraBtn" type="button">写真を撮る</button><button id="pickBtn" type="button">写真を選ぶ</button></div><input id="camera" type="file" accept="image/*" capture="environment" hidden><input id="picker" type="file" accept="image/*,.heic,.heif" multiple hidden><p id="photoStatus" role="status">最大5枚</p><div id="photos"></div><label for="meal">食事内容・補足情報（任意）</label><textarea id="meal" rows="4" maxlength="2000" placeholder="例：セブンの辛子明太子おにぎり1個"></textarea><div class="water-entry"><label for="mealWater">水分摂取量（mL・任意）</label><input id="mealWater" type="number" min="0" step="any" inputmode="decimal" placeholder="摂取量を入力"><div class="water-quick"><button type="button" data-water="100">100</button><button type="button" data-water="200">200</button><button type="button" data-water="300">300</button><button type="button" data-water="500">500</button></div></div><button id="analyze" disabled>AIで分析する</button><section id="results" aria-live="polite"></section><div id="saveStatus" role="status"></div><button id="saveMeal" disabled>確認して保存する</button><button id="saveWater" type="button" disabled>水分のみ登録する</button>
+<details id="favorites">
+<summary>よく使う食品</summary>
+<div id="favoriteList" class="favorite-list"></div>
+<p id="favoriteEmpty" class="summary">食品マスタで「よく使う」にチェックすると表示されます。</p>
+<div id="favoriteSelection" hidden>
+<div class="favorite-quantity"><button id="favoriteLess" type="button" aria-label="量を減らす">−</button><label id="favoriteUnit" for="favoriteAmount">量</label><input id="favoriteAmount" type="number" min="0.5" step="any" value="1" inputmode="decimal"><button id="favoriteMore" type="button" aria-label="量を増やす">＋</button></div>
+<p id="favoriteBasisNote" class="summary"></p>
+<p id="favoriteMacros" class="favorite-macros" aria-live="polite"></p>
+<button id="favoriteSave" type="button">この内容で保存</button>
+</div>
+<p id="favoriteStatus" class="summary" role="status"></p>
+</details></div></div><section id="budgetPanel" style="background:#f2f4f3;border-radius:8px;padding:12px;margin:16px 0"><strong>今月のAI利用料金（概算）</strong><p id="budgetText" role="status">分析後に表示します</p><progress id="budgetProgress" max="500" value="0" style="width:100%" hidden></progress><p id="lastCost" class="summary"></p><p id="budgetNote" style="font-size:13px">税金等は含まない概算です。</p></section></section><dialog id="photoDialog" class="photo-dialog"><button id="photoDialogClose" class="photo-x" aria-label="閉じる">×</button><p id="photoPosition" aria-live="polite"></p><div id="photoLarge" aria-live="polite"></div><div id="photoDialogNav" class="sectionhead"><button type="button" id="photoDialogPrev" class="settings-btn">前へ</button><button type="button" id="photoDialogNext" class="settings-btn">次へ</button></div></dialog><section id="workoutScreen" class="hidden">
   <div class="panel">
     <div class="sectionhead"><h2>トレーニング</h2><div class="month-nav"><button id="prevMonth" aria-label="前の月">‹</button><strong id="monthLabel">—</strong><button id="nextMonth" aria-label="次の月">›</button></div></div>
     <div id="workoutCalendar" class="calendar"></div>
@@ -204,5 +235,5 @@ header{margin-bottom:14px;gap:8px}
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="config.js"></script>
 <script src="app.js?v=ui-20261208c"></script>
-<script src="meal-photo.js?v=20261208d"></script></body>
+<script src="meal-photo.js?v=20261208e"></script></body>
 </html>
