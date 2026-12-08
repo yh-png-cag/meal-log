@@ -50,8 +50,6 @@ function dayAggregate(rows,date){
 function dateOffset(offset){const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()+offset);return keyFromDate(d)}
 function keyFromDate(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
 function displayDate(key,withWeek=true){const d=new Date(key+'T12:00:00');return `${d.getMonth()+1}/${d.getDate()}${withWeek?' ('+'日月火水木金土'[d.getDay()]+')':''}`}
-function aggregateRange(rows,n){const days=[];for(let i=n-1;i>=0;i--)days.push(dayAggregate(rows,dateOffset(-i)));return days}
-function sumAvg(days,key){const recorded=days.filter(d=>d.recorded);return {days:recorded.length,value:recorded.length?recorded.reduce((s,d)=>s+d[key],0)/recorded.length:null}}
 function setText(id,v){$(id).textContent=v}
 function renderMeal(){
  const rows=appData.meals,today=dayAggregate(rows,dateOffset(0)),g=goals;
@@ -66,7 +64,7 @@ function renderMeal(){
  setText('pDiff',today.recorded?diffLabel(today.p,g.p,'g'):'—');setText('fDiff',today.recorded?diffLabel(today.f,g.f,'g'):'—');setText('cDiff',today.recorded?diffLabel(today.c,g.c,'g'):'—');
  for(const key of ['p','f','c']){const target=g[key],actual=today[key];$(key+'GoalFill').style.width=today.recorded&&target>0?Math.min(100,Math.max(0,actual/target*100))+'%':'0%';}
  setText('todayNote',today.recorded?`食事記録 ${today.entries} 件`:'今日はまだ記録がありません（0として扱いません）。');
- renderTrend();renderMealAverage();
+ window.renderMealHistory?.();renderMealAverage();
 }
 function diffLabel(actual,target,unit){const diff=target-actual;if(Math.abs(diff)<0.5)return '目標達成';return diff>0?`あと ${fmt(diff)} ${unit}`:`${fmt(Math.abs(diff))} ${unit} 超過`}
 
@@ -77,17 +75,9 @@ function renderMealDetail(rows){
  const number=v=>fmt(v);
  return '<div class="meal-detail-wrap"><table class="meal-detail-table"><colgroup><col class="meal-detail-category"><col><col class="meal-detail-kcal"><col class="meal-detail-macro"><col class="meal-detail-macro"><col class="meal-detail-macro"></colgroup><thead><tr><th scope="col">区分</th><th scope="col">食品名</th><th scope="col">kcal</th><th scope="col" class="detail-p">P</th><th scope="col" class="detail-f">F</th><th scope="col" class="detail-c">C</th></tr></thead>'+buckets.map((items,i)=>items.length?'<tbody>'+items.map((r,j)=>'<tr>'+(j===0?'<th scope="rowgroup" rowspan="'+items.length+'">'+groups[i].label+'</th>':'')+'<td class="meal-detail-name">'+escapeHtml(r.name||'名称未入力')+'</td>'+['kcal','p','f','c'].map(k=>'<td>'+number(r[k])+'</td>').join('')+'</tr>').join('')+'</tbody>':'').join('')+'</table><div class="meal-detail-unit">PFC：g</div></div>';
 }
-function renderTrend(){
- const n=Number(document.querySelector('[data-range].active').dataset.range),days=aggregateRange(appData.meals,n),recorded=days.filter(d=>d.recorded);
- if(n===7)days.reverse();
-  setText('trendTitle',`直近${n}日間`);const goalMacro=goals.p*4+goals.f*9+goals.c*4;
-  $('trendList').innerHTML=days.map(d=>{const foods=appData.meals.filter(r=>r.date===d.date&&!isWaterOnlyMealRow(r));const grams=Math.max(0,d.p)+Math.max(0,d.f)+Math.max(0,d.c),progress=d.recorded?Math.min(100,Math.max(0,d.kcal/goals.kcal*100)):0;const pp=grams?Math.max(0,d.p)/grams*100:0,fp=grams?Math.max(0,d.f)/grams*100:0,cp=grams?Math.max(0,d.c)/grams*100:0;const summary=`<div class="day-row ${d.recorded?'':'missing'}"><span class="day-date">${displayDate(d.date,false)}</span><div class="trend-pfc" title="カロリー進捗 ${fmt(d.kcal)} / ${fmt(goals.kcal)} kcal。内訳 P ${fmt(d.p)}g / F ${fmt(d.f)}g / C ${fmt(d.c)}g"><div class="trend-pfc-fill" style="width:${progress}%"><span style="width:${pp}%;background:var(--p)"></span><span style="width:${fp}%;background:var(--f)"></span><span style="width:${cp}%;background:var(--c)"></span></div></div><span style="text-align:right">${d.recorded?fmt(d.kcal)+' kcal':'未記録'}</span></div>${d.recorded?`<div class="trend-legend"><span>P ${fmt(d.p,0)}g · F ${fmt(d.f,0)}g · C ${fmt(d.c,0)}g</span><span class="daily-water"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3C9 8 5 12 5 15a7 7 0 0 0 14 0c0-3-4-7-7-12Z"/></svg>${d.water>0?fmt(d.water):"—"} mL</span></div>`:''}`;return foods.length?`<details class="meal-day-detail"><summary aria-label="${displayDate(d.date,false)} の食事明細">${summary}<span class="meal-day-chevron" aria-hidden="true"></span></summary>${renderMealDetail(foods)}</details>`:summary}).join('');
- setText('trendNote',`記録日 ${recorded.length} / ${n} 日。未記録日は平均から除外。`);
-
-}
 function setScreen(next){
  screen=next;$('photoScreen').classList.toggle('hidden',next!=='photo');$('navPhoto').classList.toggle('active',next==='photo');const meal=next==='meal',detail=next==='detail';$('mealScreen').classList.toggle('hidden',!meal);$('workoutScreen').classList.toggle('hidden',next!=='workout');$('detailScreen').classList.toggle('hidden',!detail);
- $('navMeal').classList.toggle('active',meal);$('navWorkout').classList.toggle('active',next==='workout'||detail);$('navWeight').classList.toggle('active',next==='weight');$('weightScreen').classList.toggle('hidden',next!=='weight');setText('pageTitle',meal?'食事':detail?'種目詳細':next==='weight'?'体重':next==='photo'?'食事写真':'筋トレ');
+ $('navMeal').classList.toggle('active',meal);$('navWorkout').classList.toggle('active',next==='workout'||detail);$('navWeight').classList.toggle('active',next==='weight');$('weightScreen').classList.toggle('hidden',next!=='weight');setText('pageTitle',meal?'食事':detail?'種目詳細':next==='weight'?'体重':next==='photo'?'食事登録':'筋トレ');
 }
 function monthKey(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`}
 function renderWorkoutList(){
@@ -155,7 +145,6 @@ $('saveSettings').addEventListener('click',()=>{const kcal=Number($('inputGoalKc
 $('navMeal').addEventListener('click',()=>setScreen('meal'));$('navWorkout').addEventListener('click',()=>{setScreen('workout');renderWorkoutList()});$('backToList').addEventListener('click',()=>{setScreen('workout');renderWorkoutList()});
 $('prevMonth').addEventListener('click',()=>{monthCursor=new Date(monthCursor.getFullYear(),monthCursor.getMonth()-1,1);selectedWorkoutDate='';renderWorkoutList()});
 $('nextMonth').addEventListener('click',()=>{monthCursor=new Date(monthCursor.getFullYear(),monthCursor.getMonth()+1,1);selectedWorkoutDate='';renderWorkoutList()});
-document.querySelectorAll('[data-range]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-range]').forEach(x=>x.classList.toggle('active',x===b));renderTrend()}));
 
 function showError(message){$('error').textContent=message;$('error').classList.remove('hidden');setText('stamp','接続エラー');}
 function rowsAsObjects(values){
@@ -266,21 +255,21 @@ function calculateMealAverage(rows,from,to){
  const selected=rows.filter(r=>r.date>=from&&r.date<=to);
  const count=new Set(selected.map(r=>r.date)).size;
  const groups=[{label:'朝',match:/朝|朝食|breakfast/i},{label:'昼',match:/昼|昼食|ランチ|lunch/i},{label:'夜',match:/夜|晩|夕食|夕飯|dinner/i},{label:'間食',match:/間食|おやつ|snack/i}];
- const buckets=[{label:'合計',kcal:0,p:0,f:0,c:0},...groups.map(g=>({label:g.label,kcal:0,p:0,f:0,c:0})),{label:'その他',kcal:0,p:0,f:0,c:0}];
+ const buckets=[{label:'合計',kcal:0,p:0,f:0,c:0,water:0},...groups.map(g=>({label:g.label,kcal:0,p:0,f:0,c:0,water:0})),{label:'その他',kcal:0,p:0,f:0,c:0,water:0}];
  let other=false;
  for(const r of selected){
   const i=groups.findIndex(g=>g.match.test(r.mealType));
   if(i<0)other=true;
-  for(const key of ['kcal','p','f','c']){
+  for(const key of ['kcal','p','f','c','water']){
    buckets[0][key]+=r[key];
    buckets[i<0?5:i+1][key]+=r[key];
   }
  }
- return {count,rows:buckets.filter((r,i)=>i!==5||other).map(r=>({label:r.label,...Object.fromEntries(['kcal','p','f','c'].map(k=>[k,count?r[k]/count:null]))}))};
+ return {count,rows:buckets.filter((r,i)=>i!==5||other).map(r=>({label:r.label,...Object.fromEntries(['kcal','p','f','c','water'].map(k=>[k,count?r[k]/count:null]))}))};
 }
 function renderMealAverage(){
  const result=calculateMealAverage(appData?.meals||[],dateOffset(1-mealAverageRange),dateOffset(0));
- $('mealAverageRows').innerHTML=result.rows.map((r,i)=>'<tr'+(i===0?' class="meal-average-total"':'')+'><th scope="row">'+r.label+'</th>'+['kcal','p','f','c'].map(k=>'<td>'+(r[k]===null?'—':fmt(r[k]))+'</td>').join('')+'</tr>').join('');
+ $('mealAverageRows').innerHTML=result.rows.map((r,i)=>'<tr'+(i===0?' class="meal-average-total"':'')+'><th scope="row">'+r.label+'</th>'+['kcal','p','f','c','water'].map(k=>'<td>'+(r[k]===null?'—':fmt(r[k]))+'</td>').join('')+'</tr>').join('');
  setText('mealAverageNote',appData?'1日あたりの平均摂取量（記録日 '+result.count+' / '+mealAverageRange+' 日）':'Googleに接続してください。');
 }
 document.querySelectorAll('[data-meal-average-range]').forEach(b=>b.addEventListener('click',()=>{

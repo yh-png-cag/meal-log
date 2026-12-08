@@ -132,7 +132,6 @@ async function refreshPhotoData({loadMaster=false}={}){
     photoRows=photos;
     if(master)foodMasterImagesById=indexFoodMasterImages(master);
     renderMeal();
-    renderPhotoGallery();
   }catch(e){
     if(token===activeToken)$('photoAuthStatus').textContent='データ更新失敗：'+e.message+'。再読み込みしてください。';
   }
@@ -153,17 +152,18 @@ window.mealPhotoConnect=async response=>{
     photoRole=d.role;
     $('accessBadge').textContent=photoRole==='owner'?'OWNER':'READ ONLY';
     $('openPhotoForm').disabled=photoRole!=='owner';
-    $('photoAuthStatus').textContent=photoRole==='owner'?'登録・閲覧できます':'閲覧専用';
+    $('photoAuthStatus').textContent=photoRole==='owner'?'登録できます':'閲覧専用';
+    if(photoRole==='owner'&&screen==='photo'&&$('photoForm').classList.contains('hidden'))$('openPhotoForm').click();
     await refreshPhotoData({loadMaster:true});
   }catch(e){
     if(token===activeToken)$('photoAuthStatus').textContent=e.message;
   }
   controls();
 };
-$('navPhoto').onclick=()=>{setScreen('photo');renderPhotoGallery();};
+$('navPhoto').onclick=()=>{setScreen('photo');if($('photoForm').classList.contains('hidden'))$('openPhotoForm').click();};
 $('openPhotoForm').onclick=()=>{if(photoRole!=='owner')return;$('photoForm').classList.remove('hidden');if(finished){analysis=null;finished=false;images=[];renderPhotos();$('meal').value='';$('mealWater').value='';$('saveWater').textContent='水分のみ登録する';$('results').replaceChildren();$('saveStatus').textContent='';$('saveMeal').textContent='確認して保存する';} if(!analysis&&!pending&&!waterPending)$('mealDate').value=dateOffset(0);controls();};
 $('closePhotoForm').onclick=()=>{$('photoForm').classList.add('hidden');controls();};
-document.querySelectorAll('[data-photo-range]').forEach(b=>b.onclick=()=>{photoRange=Number(b.dataset.photoRange);photoOffset=0;document.querySelectorAll('[data-photo-range]').forEach(x=>x.classList.toggle('active',x===b));renderPhotoGallery();});
+document.querySelectorAll('[data-photo-range]').forEach(b=>b.onclick=()=>{photoRange=Number(b.dataset.photoRange);photoOffset=0;document.querySelectorAll('[data-photo-range]').forEach(x=>{x.classList.toggle('active',x===b);x.setAttribute('aria-pressed',String(x===b));});renderPhotoGallery();});
 $('photoPrev').onclick=()=>{photoOffset-=photoRange;renderPhotoGallery();};$('photoNext').onclick=()=>{photoOffset=Math.min(0,photoOffset+photoRange);renderPhotoGallery();};
 $('photoDialogClose').onclick=()=>$('photoDialog').close();
 function category(v){return /朝|breakfast/i.test(v)?'朝':/昼|lunch/i.test(v)?'昼':/夜|晩|夕|dinner/i.test(v)?'夜':/間食|おやつ|snack/i.test(v)?'間食':'';}
@@ -196,63 +196,117 @@ async function loadThumb(job){
     img.alt=registered?'食品マスタの登録画像':'食事写真';
     btn.replaceChildren(img);
     job.loaded=true;
-    btn.onclick=()=>{
-      const large=document.createElement('img');
-      large.src=data;
-      large.alt=img.alt;
-      $('photoLarge').replaceChildren(large);
-      $('photoDialog').showModal();
-    };
+    if(job.extraCount>0){
+      const badge=document.createElement('span');
+      badge.className='meal-thumbnail-count';
+      badge.textContent='+'+job.extraCount;
+      btn.append(badge);
+    }
+    btn.onclick=job.open;
   }catch(e){
     if(gen===photoGeneration)btn.textContent='再試行';
   }finally{
     job.loading=false;
   }
 }
-function makeMosaic(photos,gen){
-  const mosaic=document.createElement('div');
-  mosaic.className='photo-mosaic';
-  mosaic.dataset.count=String(photos.length);
-  for(const row of photos){
-    const registered=row.registered===true;
+let photoDialogRows=[],photoDialogIndex=0,photoDialogRequest=0;
+
+async function showGalleryPhoto(){
+  const sequence=++photoDialogRequest;
+  const row=photoDialogRows[photoDialogIndex];
+  const container=$('photoLarge');
+  $('photoPosition').textContent=(photoDialogIndex+1)+' / '+photoDialogRows.length;
+  $('photoDialogPrev').disabled=photoDialogIndex===0;
+  $('photoDialogNext').disabled=photoDialogIndex===photoDialogRows.length-1;
+  container.textContent='読み込み中…';
+  try{
+    const data=await cachedPhoto(String(row['写真ファイルID']));
+    if(sequence!==photoDialogRequest||!$('photoDialog').open)return;
+    const img=document.createElement('img');
+    img.src=data;
+    img.alt=row.registered?'食品マスタの登録画像':'食事写真';
+    container.replaceChildren(img);
+  }catch(e){
+    if(sequence===photoDialogRequest&&$('photoDialog').open){
+      const button=document.createElement('button');
+      button.type='button';
+      button.className='settings-btn';
+      button.textContent='写真を再取得';
+      button.onclick=showGalleryPhoto;
+      container.replaceChildren(button);
+    }
+  }
+}
+$('photoDialogPrev').onclick=()=>{photoDialogIndex--;showGalleryPhoto();};
+$('photoDialogNext').onclick=()=>{photoDialogIndex++;showGalleryPhoto();};
+$('photoDialog').addEventListener('close',()=>{
+  photoDialogRequest++;
+  photoDialogRows=[];
+  $('photoLarge').replaceChildren();
+});
+
+function makeMealPhotoGrid(photos,gen){
+  const grid=document.createElement('div');
+  grid.className='meal-photo-thumbnails';
+  const visible=photos.slice(0,4);
+  grid.dataset.count=String(visible.length);
+  for(const [index,row] of visible.entries()){
+    const extraCount=index===3?photos.length-visible.length:0;
     const btn=document.createElement('button');
-    btn.className='photo-thumb';
     btn.type='button';
+    btn.className='meal-thumbnail';
     btn.textContent='写真';
-    btn.setAttribute('aria-label',registered?'登録画像を拡大':'写真を拡大');
-    const job={id:String(row['写真ファイルID']),btn,gen,registered,loading:false,loaded:false};
-    btn.onclick=()=>enqueuePhoto(job);
+    btn.setAttribute('aria-label','写真 '+(index+1)+' / '+photos.length+(extraCount?'、ほか '+extraCount+' 枚':''));
+    const open=()=>{
+      photoDialogRows=photos;
+      photoDialogIndex=index;
+      $('photoDialogNav').hidden=photos.length===1;
+      $('photoDialog').showModal();
+      showGalleryPhoto();
+    };
+    const job={id:String(row['写真ファイルID']),btn,gen,registered:row.registered,extraCount,open,loading:false,loaded:false};
+    btn.onclick=open;
     btn._photoJob=job;
-    mosaic.append(btn);
     if(observer)observer.observe(btn);
     else enqueuePhoto(job);
+    grid.append(btn);
   }
-  return mosaic;
+  return grid;
 }
-function makePhotoDayDetails(foodsByMeal){
+
+function makePhotoDayDetails(foods,open){
   const details=document.createElement('details');
   details.className='photo-day-details';
+  details.open=open;
   const summary=document.createElement('summary');
   summary.innerHTML='<span class="photo-day-details-show">詳細を表示</span><span class="photo-day-details-hide">詳細を閉じる</span><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 6 5 5 5-5"/></svg>';
   const panel=document.createElement('div');
-  panel.className='photo-day-detail-content';
   details.append(summary,panel);
-  details.addEventListener('toggle',()=>{
-    if(!details.open||panel.childElementCount)return;
-    for(const [meal,rows] of foodsByMeal){
-      if(!rows.length)continue;
-      const heading=document.createElement('strong');
-      heading.textContent=meal;
-      const list=document.createElement('ul');
-      for(const row of rows){
-        const item=document.createElement('li');
-        item.textContent=row.name||'名称未入力';
-        list.append(item);
-      }
-      panel.append(heading,list);
-    }
-  });
+  const populate=()=>{
+    if(details.open&&!panel.childElementCount)panel.innerHTML=renderMealDetail(foods);
+  };
+  populate();
+  details.addEventListener('toggle',populate);
   return details;
+}
+
+function makeDailyPfc(daily){
+  const bar=document.createElement('div');
+  bar.className='trend-pfc';
+  bar.setAttribute('aria-label','PFCバランス');
+  const fill=document.createElement('div');
+  fill.className='trend-pfc-fill';
+  fill.style.width=Math.max(0,Math.min(100,daily.kcal/goals.kcal*100))+'%';
+  const keys=['p','f','c'];
+  const total=keys.reduce((sum,key)=>sum+Math.max(0,daily[key]),0);
+  for(const key of keys){
+    const band=document.createElement('span');
+    band.style.width=(total?Math.max(0,daily[key])/total*100:0)+'%';
+    band.style.background='var(--'+key+')';
+    fill.append(band);
+  }
+  bar.append(fill);
+  return bar;
 }
 function renderPhotoGallery(){
   const gen=++photoGeneration;
@@ -283,26 +337,28 @@ function renderPhotoGallery(){
     const daily=dayAggregate(appData.meals,date);
     const dateLabel=document.createElement('span');
     dateLabel.textContent=displayDate(date);
-    const totals=document.createElement('span');
-    totals.className='photo-daily-totals';
     const kcal=document.createElement('span');
-    kcal.textContent=(daily.recorded?fmt(daily.kcal):'—')+' kcal';
+    kcal.textContent=daily.recorded?fmt(daily.kcal)+' kcal':'未記録';
     const water=document.createElement('span');
     water.className='daily-water';
     water.innerHTML='<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3C9 8 5 12 5 15a7 7 0 0 0 14 0c0-3-4-7-7-12Z"/></svg>';
     water.append((daily.water>0?fmt(daily.water):'—')+' mL');
-    totals.append(kcal,water);
-    heading.append(dateLabel,totals);
+    heading.append(dateLabel,kcal);
+    const legend=document.createElement('div');
+    legend.className='trend-legend';
+    const macros=document.createElement('span');
+    macros.textContent=daily.recorded?'P '+fmt(daily.p)+'g · F '+fmt(daily.f)+'g · C '+fmt(daily.c)+'g':'P — · F — · C —';
+    legend.append(macros,water);
 
     const grid=document.createElement('div');
-    grid.className='photo-grid'+(photoRange===1?'':' compact');
-    day.append(heading,grid);
+    grid.className='photo-grid compact';
+    day.append(heading,makeDailyPfc(daily),legend,grid);
     const foodsByMeal=new Map([...mealCategories,'その他'].map(meal=>[meal,[]]));
-    let hasFoods=false;
+    const foods=[];
     for(const row of appData.meals){
       if(row.date!==date||isWaterOnlyMealRow(row))continue;
       foodsByMeal.get(category(row.mealType)||'その他').push(row);
-      hasFoods=true;
+      foods.push(row);
     }
     for(const meal of mealCategories){
       const cell=document.createElement('div');
@@ -322,20 +378,7 @@ function renderPhotoGallery(){
       }
       cell.append(label);
       const galleryPhotos=[...photos,...registeredFoodPhotos(rows,photos)];
-      if(galleryPhotos.length)cell.append(makeMosaic(galleryPhotos.slice(0,4),gen));
-      if(galleryPhotos.length>4){
-        const extra=document.createElement('details');
-        extra.className='photo-extra';
-        const summary=document.createElement('summary');
-        summary.textContent='ほか '+(galleryPhotos.length-4)+'枚';
-        extra.append(summary);
-        extra.addEventListener('toggle',()=>{
-          if(extra.open&&extra.children.length===1){
-            for(let k=4;k<galleryPhotos.length;k+=4)extra.append(makeMosaic(galleryPhotos.slice(k,k+4),gen));
-          }
-        });
-        cell.append(extra);
-      }
+      if(galleryPhotos.length)cell.append(makeMealPhotoGrid(galleryPhotos,gen));
 
       const names=document.createElement('div');
       names.className='photo-name-lines';
@@ -351,9 +394,10 @@ function renderPhotoGallery(){
 
       grid.append(cell);
     }
-    if(hasFoods)day.append(makePhotoDayDetails(foodsByMeal));
+    if(foods.length)day.append(makePhotoDayDetails(foods,i===0));
     root.append(day);
   }
 }
+window.renderMealHistory=renderPhotoGallery;
 renderPhotoGallery();
 })();
