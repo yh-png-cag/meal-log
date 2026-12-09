@@ -82,6 +82,7 @@ $('mealWater').oninput=controls;
 for(const b of document.querySelectorAll('[data-water]'))b.onclick=()=>{$('mealWater').value=b.dataset.water;controls();};
 $('saveWater').onclick=async()=>{if(busy||processing||pending||finished||photoRole!=='owner')return;if(!token||Date.now()>=expires){$('saveStatus').textContent='再認証してください';return;}if(!waterPending){const water=readWater();if(!water||!$('mealDate').value||analysis||images.length||$('meal').value.trim()){ $('saveStatus').textContent='水分量と日付を確認してください。食事と一緒の場合はAI分析後に保存してください。';return;}if(!confirm('水分 '+water+' mL を登録しますか？'))return;waterPending={recordId:crypto.randomUUID(),date:$('mealDate').value,mealType:$('mealType').value,water};}busy=true;controls();$('saveStatus').textContent='水分を保存中…';try{const d=await request('saveWater',waterPending);if(!d.ok)throw Error(d.error||'保存失敗');waterPending=null;finished=true;$('saveStatus').textContent='水分登録完了';$('saveWater').textContent='保存完了';await refreshPhotoData();}catch(e){$('saveStatus').textContent='保存結果未確認：'+e.message+'。同じ内容で再試行してください。';$('saveWater').textContent='水分登録を再試行';}finally{busy=false;controls();}};
 let photoRange=7,photoOffset=0,photoRows=[],photoRole='',photoGeneration=0;
+let mealHistoryView='simple';
 let photoCache=new Map();
 let foodMasterImagesById=new Map();
 
@@ -285,6 +286,17 @@ $('navPhoto').onclick=()=>{setScreen('photo');if($('photoForm').classList.contai
 $('openPhotoForm').onclick=()=>{if(photoRole!=='owner')return;$('photoForm').classList.remove('hidden');if(finished){$('favoriteStatus').textContent='';analysis=null;finished=false;images=[];renderPhotos();$('meal').value='';$('mealWater').value='';$('saveWater').textContent='水分のみ登録する';$('results').replaceChildren();$('saveStatus').textContent='';$('saveMeal').textContent='確認して保存する';} if(!analysis&&!pending&&!waterPending)$('mealDate').value=dateOffset(0);controls();};
 $('closePhotoForm').onclick=()=>{$('photoForm').classList.add('hidden');controls();};
 document.querySelectorAll('[data-photo-range]').forEach(b=>b.onclick=()=>{photoRange=Number(b.dataset.photoRange);photoOffset=0;document.querySelectorAll('[data-photo-range]').forEach(x=>{x.classList.toggle('active',x===b);x.setAttribute('aria-pressed',String(x===b));});renderPhotoGallery();});
+const mealViewButtons=document.querySelectorAll('[data-meal-view]');
+for(const button of mealViewButtons){
+  button.onclick=()=>{
+    if(mealHistoryView===button.dataset.mealView)return;
+    mealHistoryView=button.dataset.mealView;
+    for(const choice of mealViewButtons){
+      choice.setAttribute('aria-pressed',String(choice===button));
+    }
+    renderPhotoGallery();
+  };
+}
 $('photoPrev').onclick=()=>{photoOffset-=photoRange;renderPhotoGallery();};$('photoNext').onclick=()=>{photoOffset=Math.min(0,photoOffset+photoRange);renderPhotoGallery();};
 $('photoDialogClose').onclick=()=>$('photoDialog').close();
 function category(v){return /朝|breakfast/i.test(v)?'朝':/昼|lunch/i.test(v)?'昼':/夜|晩|夕|dinner/i.test(v)?'夜':/間食|おやつ|snack/i.test(v)?'間食':'';}
@@ -414,7 +426,7 @@ function makePhotoDayDetails(foods,open){
 function makeDailyPfc(daily){
   const bar=document.createElement('div');
   bar.className='trend-pfc';
-  bar.setAttribute('aria-label','PFCバランス');
+  bar.setAttribute('aria-hidden','true');
   const fill=document.createElement('div');
   fill.className='trend-pfc-fill';
   fill.style.width=Math.max(0,Math.min(100,daily.kcal/goals.kcal*100))+'%';
@@ -429,51 +441,76 @@ function makeDailyPfc(daily){
   bar.append(fill);
   return bar;
 }
+
+const mealWeekdays=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+function makeMealHistoryDate(date){
+  const label=document.createElement('span');
+  label.className='meal-date';
+  const weekday=document.createElement('span');
+  weekday.className='meal-weekday';
+  weekday.lang='en';
+  weekday.textContent=mealWeekdays[new Date(date+'T12:00:00').getDay()];
+  label.append(displayDate(date,false),' ',weekday);
+  return label;
+}
+
 function renderPhotoGallery(){
   const gen=++photoGeneration;
+  const simple=mealHistoryView==='simple';
   photoJobs=[];
-  if(observer)observer.disconnect();
-  observer=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{
-    for(const entry of entries){
-      if(entry.isIntersecting&&entry.target._photoJob){
-        observer.unobserve(entry.target);
-        enqueuePhoto(entry.target._photoJob);
-      }
-    }
-  },{rootMargin:'0px'}):null;
+  observer?.disconnect();
+  observer=null;
 
   const root=$('photoGallery');
   root.replaceChildren();
-  $('photoDateLabel').textContent=photoRange===1?displayDate(dateOffset(photoOffset)):displayDate(dateOffset(photoOffset-photoRange+1),false)+'〜'+displayDate(dateOffset(photoOffset),false);
+  const endDate=dateOffset(photoOffset);
+  const period=photoRange===1?makeMealHistoryDate(endDate):
+    displayDate(dateOffset(photoOffset-photoRange+1),false)+'〜'+displayDate(endDate,false);
+  $('photoDateLabel').replaceChildren(period);
   $('photoNext').disabled=photoOffset===0;
   if(!appData){root.textContent='Googleに接続してください。';return;}
+  if(!simple&&typeof IntersectionObserver==='function'){
+    observer=new IntersectionObserver((entries,currentObserver)=>{
+      for(const entry of entries){
+        if(entry.isIntersecting&&entry.target._photoJob){
+          currentObserver.unobserve(entry.target);
+          enqueuePhoto(entry.target._photoJob);
+        }
+      }
+    },{rootMargin:'0px'});
+  }
 
   const visibleNames=3;
   const mealCategories=['朝','昼','夜','間食'];
   for(let i=0;i<photoRange;i++){
     const date=dateOffset(photoOffset-i);
     const day=document.createElement('section');
-    day.className='photo-day';
+    day.className=simple?'photo-day meal-simple-day':'photo-day';
     const heading=document.createElement('h3');
     const daily=dayAggregate(appData.meals,date);
-    const dateLabel=document.createElement('span');
-    dateLabel.textContent=displayDate(date);
     const kcal=document.createElement('span');
+    kcal.className=daily.recorded?'meal-daily-kcal':'meal-daily-kcal meal-daily-unrecorded';
     kcal.textContent=daily.recorded?fmt(daily.kcal)+' kcal':'未記録';
     const water=document.createElement('span');
     water.className='daily-water';
     water.innerHTML='<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3C9 8 5 12 5 15a7 7 0 0 0 14 0c0-3-4-7-7-12Z"/></svg>';
     water.append((daily.water>0?fmt(daily.water):'—')+' mL');
-    heading.append(dateLabel,kcal);
+    heading.append(makeMealHistoryDate(date),kcal);
     const legend=document.createElement('div');
     legend.className='trend-legend';
     const macros=document.createElement('span');
     macros.textContent=daily.recorded?'P '+fmt(daily.p)+'g · F '+fmt(daily.f)+'g · C '+fmt(daily.c)+'g':'P — · F — · C —';
     legend.append(macros,water);
 
+    day.append(heading,makeDailyPfc(daily),legend);
+    if(simple){
+      root.append(day);
+      continue;
+    }
+
     const grid=document.createElement('div');
     grid.className='photo-grid compact';
-    day.append(heading,makeDailyPfc(daily),legend,grid);
+    day.append(grid);
     const foodsByMeal=new Map([...mealCategories,'その他'].map(meal=>[meal,[]]));
     const foods=[];
     for(const row of appData.meals){
