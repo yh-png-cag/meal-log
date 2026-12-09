@@ -28,7 +28,7 @@ small,.muted,.summary{color:var(--muted)}small{font-size:12px}
 .bottom-nav button{border:0;background:transparent;color:var(--muted);font:inherit;font-size:13px;font-weight:650;padding:9px 24px;border-radius:11px;min-width:112px}.bottom-nav button.active{background:var(--soft);color:var(--green)}
 .hidden{display:none!important}.error{background:#fff0ed;color:#922f20;padding:13px;border-radius:12px}.badge{font-size:10px;background:var(--soft);color:var(--green);padding:4px 7px;border-radius:7px;font-weight:700}
 .month-nav{display:flex;align-items:center;gap:10px}.month-nav strong{min-width:92px;text-align:center;font-size:14px}
-.calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}.calendar-weekday{text-align:center;font-size:11px;color:var(--muted);padding:4px 0}.calendar-day{position:relative;min-height:42px;border:1px solid transparent;border-radius:10px;background:transparent;color:var(--ink);font:inherit;font-size:13px}.calendar-day:disabled{opacity:.25}.calendar-day.selected{background:var(--soft);border-color:var(--green);font-weight:750}.calendar-day.has-workout{border:2px solid var(--green);background:#edf5ef;font-weight:750;color:var(--green)}.calendar-day.has-workout:after{content:"";position:absolute;bottom:4px;left:50%;transform:translateX(-50%);width:5px;height:5px;border-radius:50%;background:var(--green)}.calendar-day.selected.has-workout{background:#dcebe0;border-width:2px;box-shadow:inset 0 0 0 1px #fff}.calendar-day.selected.has-workout:after{background:var(--green)}.calendar-legend{font-size:11px;color:var(--muted);margin-top:8px}.selected-date-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}.selected-date-head strong{font-size:15px}.workout-day{margin:0}.workout-date{font-size:13px;font-weight:750;margin-bottom:8px;display:flex;justify-content:space-between}.exercise{width:100%;text-align:left;display:flex;justify-content:space-between;gap:12px;align-items:center;padding:11px 0;border:0;border-top:1px solid var(--line);background:#fff;color:var(--ink);font:inherit}.exercise-name{font-weight:650}.exercise-meta{font-size:12px;color:var(--muted);margin-top:2px}.chevron{color:var(--muted);font-size:19px}
+.calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}.calendar-weekday{text-align:center;font-size:11px;color:var(--muted);padding:4px 0}.calendar-day{position:relative;min-height:42px;border:1px solid transparent;border-radius:10px;background:transparent;color:var(--ink);font:inherit;font-size:13px}.calendar-day:disabled{opacity:.25}.calendar-day.selected{background:var(--soft);border-color:var(--green);font-weight:750}.calendar-day.has-workout{border:2px solid var(--green);background:#edf5ef;font-weight:750;color:var(--green)}.calendar-day.has-workout:after{content:"";position:absolute;bottom:4px;left:50%;transform:translateX(-50%);width:5px;height:5px;border-radius:50%;background:var(--green)}.calendar-day.selected.has-workout{background:#dcebe0;border-width:2px;box-shadow:inset 0 0 0 1px #fff}.calendar-day.selected.has-workout:after{background:var(--green)}.calendar-legend{font-size:11px;color:var(--muted);margin-top:8px}.selected-date-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}.selected-date-head .section-title{margin:0}.workout-day{margin:0}.workout-date{font-size:13px;font-weight:750;margin-bottom:8px;display:flex;justify-content:space-between}.exercise{width:100%;text-align:left;display:flex;justify-content:space-between;gap:12px;align-items:center;padding:11px 0;border:0;border-top:1px solid var(--line);background:#fff;color:var(--ink);font:inherit}.exercise-name{font-weight:650}.exercise-meta{font-size:12px;color:var(--muted);margin-top:2px}.chevron{color:var(--muted);font-size:19px}
 .back{border:0;background:transparent;padding:0;color:var(--green);font:inherit;font-weight:700;margin-bottom:12px}
 .stat-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}.stat{background:var(--bg);border-radius:12px;padding:13px}.stat .value{font-size:22px;font-weight:750;display:block}.stat .label{font-size:11px;color:var(--muted)}
 .compare{display:grid;grid-template-columns:1fr 1fr;gap:8px}.compare .metric{padding:12px}.delta{font-size:12px;margin-top:4px;font-weight:650}.positive{color:var(--green)}.negative{color:var(--red)}
@@ -65,6 +65,10 @@ main{padding:16px 14px 24px}
 header{margin-bottom:14px;gap:8px}
 .panel{border-radius:16px;padding:15px;margin:10px 0}
 .sectionhead h2{margin:0;line-height:1.35}
+.section-title{border-left:3px solid #3d825f;padding-left:8px;color:var(--ink);font-size:16px;font-weight:750;line-height:1.35}
+.sectionhead>.section-title+:is(.range-switch,.month-nav,.settings-btn){flex-shrink:0}
+.daily-calorie-track{height:10px;overflow:hidden;border-radius:5px;background:#e9eeea}
+.daily-calorie-track .pfc-stack{height:100%;border-radius:0;background:transparent}
 .eyebrow{letter-spacing:.025em}
 .hero .big{font-size:36px}
 .goal{line-height:1.65}
@@ -187,7 +191,7 @@ header{margin-bottom:14px;gap:8px}
 <div id="error" class="error hidden"></div>
 <section id="mealScreen">
   <div class="panel">
-    <div class="sectionhead"><div class="eyebrow">今日の摂取量</div><button id="toggleSettings" class="settings-btn">目標を変更</button></div>
+    <div class="sectionhead"><h2 class="section-title">今日の摂取量</h2><button id="toggleSettings" class="settings-btn">目標を変更</button></div>
     <div id="settingsPanel" class="settings-panel hidden"><div class="settings-grid">
       <label>目標カロリー（kcal）<input id="inputGoalKcal" type="number" min="1" step="10"></label>
       <label>たんぱく質 P（%）<input id="inputRatioP" type="number" min="0" max="100" step="1"></label>
@@ -196,7 +200,7 @@ header{margin-bottom:14px;gap:8px}
     </div><div class="notice" style="margin-top:10px"><b>自動計算</b><div id="goalCalcPreview">P — g（— kcal） / F — g（— kcal） / C — g（— kcal）</div><small id="ratioSumNote">PFC比率の合計を100%にしてください。</small></div><div class="settings-actions"><button id="cancelSettings">キャンセル</button><button id="saveSettings" class="save">保存</button></div><small>設定はアプリ側に保存され、更新後も引き継がれます。</small></div>
     <div class="hero"><div><span class="big" id="kcal">—</span> <span class="muted">kcal</span></div><div class="goal">目標 <b id="goalKcal">1,750</b> kcal<br><span id="kcalDiff">—</span></div></div>
     
-    <div class="pfc-scale"><div class="eyebrow" style="margin-bottom:6px">カロリー目標の進捗（バー内訳はPFCのグラム比）</div><div id="pfcProgress" class="pfc-stack" style="width:0%" aria-label="カロリー目標に対する進捗。色分けはPFCのグラム比"><div id="pSeg" class="pfc-seg pfc-p"></div><div id="fSeg" class="pfc-seg pfc-f"></div><div id="cSeg" class="pfc-seg pfc-c"></div></div></div>
+    <div class="pfc-scale"><div class="eyebrow" style="margin-bottom:6px">カロリー目標の進捗（バー内訳はPFCのグラム比）</div><div class="daily-calorie-track" role="img" aria-label="カロリー目標に対する進捗。色分けはPFCのグラム比"><div id="pfcProgress" class="pfc-stack" style="width:0%"><div id="pSeg" class="pfc-seg pfc-p"></div><div id="fSeg" class="pfc-seg pfc-f"></div><div id="cSeg" class="pfc-seg pfc-c"></div></div></div></div>
     <div class="grid" style="margin-top:15px">
       <div class="metric"><span>たんぱく質 P</span><b id="p">—</b><div class="metric-targets"><span>目標 <span id="goalP">75</span>g</span><span id="pDiff">—</span></div></div>
       <div class="metric"><span>脂質 F</span><b id="f">—</b><div class="metric-targets"><span>目標 <span id="goalF">60</span>g</span><span id="fDiff">—</span></div></div>
@@ -205,7 +209,7 @@ header{margin-bottom:14px;gap:8px}
     <div class="sectionhead" style="margin-top:16px;margin-bottom:0"><h3 class="water-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 3C9 8 5 12 5 15a7 7 0 0 0 14 0c0-3-4-7-7-12Z"/></svg>水分摂取量</h3><b id="water">—</b></div>
   </div>
   <div class="panel">
-    <div class="sectionhead"><h2>食事詳細</h2><div class="range-switch"><button data-photo-range="1" aria-pressed="false">1日</button><button data-photo-range="7" aria-pressed="true" class="active">7日</button><button data-photo-range="14" aria-pressed="false">14日</button></div></div>
+    <div class="sectionhead"><h2 class="section-title">食事詳細</h2><div class="range-switch"><button data-photo-range="1" aria-pressed="false">1日</button><button data-photo-range="7" aria-pressed="true" class="active">7日</button><button data-photo-range="14" aria-pressed="false">14日</button></div></div>
     <div class="meal-period-nav">
       <button id="photoPrev" aria-label="前の期間"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 5-5 5 5 5"/></svg></button>
       <strong class="meal-period-title" aria-live="polite">
@@ -221,14 +225,14 @@ header{margin-bottom:14px;gap:8px}
     <div id="photoGallery"></div>
   </div>
   <div class="panel">
-    <div class="sectionhead"><h2 style="margin:0">食事区分別の平均</h2><div class="range-switch"><button data-meal-average-range="7" class="active" aria-pressed="true">7日</button><button data-meal-average-range="14" aria-pressed="false">14日</button><button data-meal-average-range="30" aria-pressed="false">30日</button></div></div>
+    <div class="sectionhead"><h2 class="section-title">平均</h2><div class="range-switch"><button data-meal-average-range="7" class="active" aria-pressed="true">7日</button><button data-meal-average-range="14" aria-pressed="false">14日</button><button data-meal-average-range="30" aria-pressed="false">30日</button></div></div>
     <table class="meal-average-table"><thead><tr><th scope="col">区分</th><th scope="col">kcal</th><th scope="col" style="color:var(--p)">P(g)</th><th scope="col" style="color:#b47b20">F(g)</th><th scope="col" style="color:#32865f">C(g)</th><th scope="col" class="average-water">水分(mL)</th></tr></thead><tbody id="mealAverageRows"><tr><th scope="row">合計</th><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr><tr><th scope="row">朝</th><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr><tr><th scope="row">昼</th><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr><tr><th scope="row">夜</th><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr><tr><th scope="row">間食</th><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr></tbody></table>
     <p id="mealAverageNote" class="summary">Googleに接続してください。</p>
   </div>
 </section>
 <section id="photoScreen" class="hidden"><div class="panel"><button id="openPhotoForm" class="photo-action" disabled style="width:100%">＋ 食事を登録する</button><p id="photoAuthStatus" class="summary">Googleに接続してください。</p><div id="photoForm" class="photo-form hidden"><div class="sectionhead"><button id="closePhotoForm" class="photo-x" aria-label="閉じる">×</button></div><p id="photoAnalysisStatus" role="status"></p><div class="photo-date"><label>食事日 <input id="mealDate" type="date"></label> <label>区分 <select id="mealType"><option>朝</option><option>昼</option><option>夜</option><option>間食</option></select></label></div><div class="photo-pick"><button id="cameraBtn" type="button">写真を撮る</button><button id="pickBtn" type="button">写真を選ぶ</button></div><input id="camera" type="file" accept="image/*" capture="environment" hidden><input id="picker" type="file" accept="image/*,.heic,.heif" multiple hidden><p id="photoStatus" role="status">最大5枚</p><div id="photos"></div><label for="meal">食事内容・補足情報（任意）</label><textarea id="meal" rows="4" maxlength="2000" placeholder="例：セブンの辛子明太子おにぎり1個"></textarea><div class="water-entry"><label for="mealWater">水分摂取量（mL・任意）</label><input id="mealWater" type="number" min="0" step="any" inputmode="decimal" placeholder="摂取量を入力"><div class="water-quick"><button type="button" data-water="100">100</button><button type="button" data-water="200">200</button><button type="button" data-water="300">300</button><button type="button" data-water="500">500</button></div></div><button id="analyze" disabled>AIで分析する</button><section id="results" aria-live="polite"></section><div id="saveStatus" role="status"></div><button id="saveMeal" disabled>確認して保存する</button><button id="saveWater" type="button" disabled>水分のみ登録する</button>
 <details id="favorites">
-<summary>よく使う食品</summary>
+<summary><span class="section-title">よく使う食品</span></summary>
 <div id="favoriteList" class="favorite-list"></div>
 <p id="favoriteEmpty" class="summary">食品マスタで「よく使う」にチェックすると表示されます。</p>
 <div id="favoriteSelection" hidden>
@@ -238,14 +242,14 @@ header{margin-bottom:14px;gap:8px}
 <button id="favoriteSave" type="button">この内容で保存</button>
 </div>
 <p id="favoriteStatus" class="summary" role="status"></p>
-</details></div></div><section id="budgetPanel" style="background:#f2f4f3;border-radius:8px;padding:12px;margin:16px 0"><strong>今月のAI利用料金（概算）</strong><p id="budgetText" role="status">分析後に表示します</p><progress id="budgetProgress" max="500" value="0" style="width:100%" hidden></progress><p id="lastCost" class="summary"></p><p id="budgetNote" style="font-size:13px">税金等は含まない概算です。</p></section></section><dialog id="photoDialog" class="photo-dialog"><button id="photoDialogClose" class="photo-x" aria-label="閉じる">×</button><p id="photoPosition" aria-live="polite"></p><div id="photoLarge" aria-live="polite"></div><div id="photoDialogNav" class="sectionhead"><button type="button" id="photoDialogPrev" class="settings-btn">前へ</button><button type="button" id="photoDialogNext" class="settings-btn">次へ</button></div></dialog><section id="workoutScreen" class="hidden">
+</details></div></div><section id="budgetPanel" style="background:#f2f4f3;border-radius:8px;padding:12px;margin:16px 0"><h2 class="section-title">今月のAI利用料金（概算）</h2><p id="budgetText" role="status">分析後に表示します</p><progress id="budgetProgress" max="500" value="0" style="width:100%" hidden></progress><p id="lastCost" class="summary"></p><p id="budgetNote" style="font-size:13px">税金等は含まない概算です。</p></section></section><dialog id="photoDialog" class="photo-dialog"><button id="photoDialogClose" class="photo-x" aria-label="閉じる">×</button><p id="photoPosition" aria-live="polite"></p><div id="photoLarge" aria-live="polite"></div><div id="photoDialogNav" class="sectionhead"><button type="button" id="photoDialogPrev" class="settings-btn">前へ</button><button type="button" id="photoDialogNext" class="settings-btn">次へ</button></div></dialog><section id="workoutScreen" class="hidden">
   <div class="panel">
-    <div class="sectionhead"><h2>トレーニング</h2><div class="month-nav"><button id="prevMonth" aria-label="前の月">‹</button><strong id="monthLabel">—</strong><button id="nextMonth" aria-label="次の月">›</button></div></div>
+    <div class="sectionhead"><h2 class="section-title">トレーニング</h2><div class="month-nav"><button id="prevMonth" aria-label="前の月">‹</button><strong id="monthLabel">—</strong><button id="nextMonth" aria-label="次の月">›</button></div></div>
     <div id="workoutCalendar" class="calendar"></div>
     <div class="calendar-legend">● トレーニング実施日</div>
   </div>
   <div class="panel">
-    <div class="selected-date-head"><strong id="selectedDateLabel">日付を選択</strong><span id="selectedDayCount" class="muted"></span></div>
+    <div class="selected-date-head"><h2 class="section-title" id="selectedDateLabel">日付を選択</h2><span id="selectedDayCount" class="muted"></span></div>
     <div id="workoutList"></div>
     <div id="workoutEmpty" class="notice hidden">この日はトレーニング記録がありません。カレンダーの印が付いた日を選択してください。</div>
   </div>
@@ -255,17 +259,17 @@ header{margin-bottom:14px;gap:8px}
   <div class="panel">
     <div class="eyebrow" id="detailPart">種目詳細</div><h2 id="detailName" style="font-size:22px;margin-top:4px">—</h2>
   </div>
-  <div class="panel"><h2>過去の記録（日付別）</h2><div id="historyList"></div></div>
+  <div class="panel"><h2 class="section-title">過去の記録（日付別）</h2><div id="historyList"></div></div>
 </section>
 <section id="weightScreen" class="hidden">
   <div class="panel">
-    <div class="sectionhead"><h2 style="margin:0">体重・体脂肪率の推移</h2><div class="range-switch"><button data-weight-range="7" class="active" aria-pressed="true">7日</button><button data-weight-range="30" aria-pressed="false">30日</button></div></div>
+    <div class="sectionhead"><h2 class="section-title">体重・体脂肪率の推移</h2><div class="range-switch"><button data-weight-range="7" class="active" aria-pressed="true">7日</button><button data-weight-range="30" aria-pressed="false">30日</button></div></div>
     <div class="weight-legend"><span style="color:#4285c5">体重</span><span style="color:#c87925">体脂肪率</span></div>
     <svg id="weightChart" viewBox="0 0 350 220" aria-label="体重と体脂肪率の2軸グラフ" class="hidden"></svg>
     <div id="weightEmpty" class="notice">Googleに接続してください。</div>
     <p id="weightPoint" class="summary" aria-live="polite"></p>
   </div>
-  <div class="panel"><h2>記録履歴</h2><div id="weightHistory"></div></div>
+  <div class="panel"><h2 class="section-title">記録履歴</h2><div id="weightHistory"></div></div>
 </section>
 </main>
 <nav class="bottom-nav"><button id="navMeal" class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3v7a3 3 0 0 0 6 0V3M7 3v18M19 3c-3 2-4 6-4 10h4m0-10v18"/></svg><span>食事</span></button><button id="navPhoto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="15" rx="3"/><path d="m8 6 2-3h4l2 3"/><circle cx="12" cy="13" r="4"/></svg><span>食事登録</span></button><button id="navWorkout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 12h10M3 9v6m18-6v6"/><rect x="4" y="6" width="3" height="12" rx="1"/><rect x="17" y="6" width="3" height="12" rx="1"/></svg><span>筋トレ</span></button><button id="navWeight"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M7 10a5 5 0 0 1 10 0M12 10l2-3"/></svg><span>体重</span></button></nav>
