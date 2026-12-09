@@ -56,14 +56,12 @@ function renderMeal(){
  setText('goalKcal',fmt(g.kcal));setText('goalP',fmt(g.p));setText('goalF',fmt(g.f));setText('goalC',fmt(g.c));
  setText('kcal',today.recorded?fmt(today.kcal):'—');setText('p',today.recorded?fmt(today.p)+' g':'—');setText('f',today.recorded?fmt(today.f)+' g':'—');setText('c',today.recorded?fmt(today.c)+' g':'—');setText('water',today.recorded?fmt(today.water)+' mL':'—');
  setText('kcalDiff',today.recorded?diffLabel(today.kcal,g.kcal,'kcal'):'未記録');
- const pk=today.p*4,fk=today.f*9,ck=today.c*4,macro=pk+fk+ck,gramsPfc=Math.max(0,today.p)+Math.max(0,today.f)+Math.max(0,today.c);
+ const gramsPfc=Math.max(0,today.p)+Math.max(0,today.f)+Math.max(0,today.c);
  $('pfcProgress').style.width=today.recorded?Math.min(100,Math.max(0,today.kcal/g.kcal*100))+'%':'0%';
  $('pSeg').style.width=gramsPfc?Math.max(0,today.p)/gramsPfc*100+'%':'0%';$('fSeg').style.width=gramsPfc?Math.max(0,today.f)/gramsPfc*100+'%':'0%';$('cSeg').style.width=gramsPfc?Math.max(0,today.c)/gramsPfc*100+'%':'0%';
- setText('pfcCurrent',`PFC合計 ${today.recorded?fmt(gramsPfc):'—'} g`);setText('pfcGoal',`目標 ${fmt(g.kcal)} kcal`);
- setText('pLegend',today.recorded?`${fmt(today.p)}g · ${gramsPfc?fmt(today.p/gramsPfc*100):'0'}%`:'—');setText('fLegend',today.recorded?`${fmt(today.f)}g · ${gramsPfc?fmt(today.f/gramsPfc*100):'0'}%`:'—');setText('cLegend',today.recorded?`${fmt(today.c)}g · ${gramsPfc?fmt(today.c/gramsPfc*100):'0'}%`:'—');
- setText('pDiff',today.recorded?diffLabel(today.p,g.p,'g'):'—');setText('fDiff',today.recorded?diffLabel(today.f,g.f,'g'):'—');setText('cDiff',today.recorded?diffLabel(today.c,g.c,'g'):'—');
- for(const key of ['p','f','c']){const target=g[key],actual=today[key];$(key+'GoalFill').style.width=today.recorded&&target>0?Math.min(100,Math.max(0,actual/target*100))+'%':'0%';}
- setText('todayNote',today.recorded?`食事記録 ${today.entries} 件`:'今日はまだ記録がありません（0として扱いません）。');
+ for(const key of ['p','f','c']){
+  setText(key+'Diff',today.recorded?diffLabel(today[key],g[key],'g').replace(' g','g'):'—');
+ }
  window.renderMealHistory?.();renderMealAverage();
 }
 function diffLabel(actual,target,unit){const diff=target-actual;if(Math.abs(diff)<0.5)return '目標達成';return diff>0?`あと ${fmt(diff)} ${unit}`:`${fmt(Math.abs(diff))} ${unit} 超過`}
@@ -75,9 +73,16 @@ function renderMealDetail(rows){
  const number=v=>fmt(v);
  return '<div class="meal-detail-wrap"><table class="meal-detail-table"><colgroup><col class="meal-detail-category"><col><col class="meal-detail-kcal"><col class="meal-detail-macro"><col class="meal-detail-macro"><col class="meal-detail-macro"></colgroup><thead><tr><th scope="col">区分</th><th scope="col">食品名</th><th scope="col">kcal</th><th scope="col" class="detail-p">P</th><th scope="col" class="detail-f">F</th><th scope="col" class="detail-c">C</th></tr></thead>'+buckets.map((items,i)=>items.length?'<tbody>'+items.map((r,j)=>'<tr>'+(j===0?'<th scope="rowgroup" rowspan="'+items.length+'">'+groups[i].label+'</th>':'')+'<td class="meal-detail-name">'+escapeHtml(r.name||'名称未入力')+'</td>'+['kcal','p','f','c'].map(k=>'<td>'+number(r[k])+'</td>').join('')+'</tr>').join('')+'</tbody>':'').join('')+'</table><div class="meal-detail-unit">PFC：g</div></div>';
 }
+function setPageTitle(tabId,title){
+ $('pageTitleIcon').replaceChildren($(tabId).querySelector('svg').cloneNode(true));
+ setText('pageTitleText',title);
+}
+setPageTitle('navMeal','食事');
 function setScreen(next){
  screen=next;$('photoScreen').classList.toggle('hidden',next!=='photo');$('navPhoto').classList.toggle('active',next==='photo');const meal=next==='meal',detail=next==='detail';$('mealScreen').classList.toggle('hidden',!meal);$('workoutScreen').classList.toggle('hidden',next!=='workout');$('detailScreen').classList.toggle('hidden',!detail);
- $('navMeal').classList.toggle('active',meal);$('navWorkout').classList.toggle('active',next==='workout'||detail);$('navWeight').classList.toggle('active',next==='weight');$('weightScreen').classList.toggle('hidden',next!=='weight');setText('pageTitle',meal?'食事':detail?'種目詳細':next==='weight'?'体重':next==='photo'?'食事登録':'筋トレ');
+ $('navMeal').classList.toggle('active',meal);$('navWorkout').classList.toggle('active',next==='workout'||detail);$('navWeight').classList.toggle('active',next==='weight');$('weightScreen').classList.toggle('hidden',next!=='weight');
+ const tabId=meal?'navMeal':next==='weight'?'navWeight':next==='photo'?'navPhoto':'navWorkout';
+ setPageTitle(tabId,detail?'種目詳細':$(tabId).querySelector('span').textContent);
 }
 function monthKey(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`}
 function renderWorkoutList(){
