@@ -317,7 +317,14 @@ $('favoriteSave').onclick=async()=>{
   }
 };
 
-async function sheetRead(range){const cfg=window.MEAL_CONFIG;const res=await fetch('https://sheets.googleapis.com/v4/spreadsheets/'+encodeURIComponent(cfg.spreadsheetId)+'/values/'+encodeURIComponent(range),{headers:{Authorization:'Bearer '+token}});if(!res.ok)throw Error('シート取得失敗 '+res.status);return rowsAsObjects((await res.json()).values||[]);}
+async function sheetRead(range){
+  const cfg=window.MEAL_CONFIG;
+  const activeToken=token;
+  const res=await fetch('https://sheets.googleapis.com/v4/spreadsheets/'+encodeURIComponent(cfg.spreadsheetId)+'/values/'+encodeURIComponent(range),{headers:{Authorization:'Bearer '+activeToken}});
+  if(res.status===401&&activeToken)expireGoogleConnection(activeToken);
+  if(!res.ok)throw Error('シート取得失敗 '+res.status);
+  return rowsAsObjects((await res.json()).values||[]);
+}
 async function refreshPhotoData({loadMaster=false}={}){
   const activeToken=token;
   try{
@@ -330,15 +337,25 @@ async function refreshPhotoData({loadMaster=false}={}){
     appData.meals=parseRows(meals,'meal');
     photoRows=photos;
     if(master){foodMasterImagesById=indexFoodMasterImages(master);loadFavoriteChoices(master);}
+    $('photoAuthStatus').textContent=photoRole==='owner'?'':'閲覧専用';
     renderMeal();
   }catch(e){
     if(token===activeToken)$('photoAuthStatus').textContent='データ更新失敗：'+e.message+'。再読み込みしてください。';
   }
 }
-window.mealPhotoConnect=async response=>{
+window.mealPhotoDisconnect=accessToken=>{
+  if(token!==accessToken)return;
+  token='';
+  expires=0;
+  $('openPhotoForm').disabled=true;
+  $('photoAuthStatus').textContent='Googleに再接続してください。';
+  controls();
+};
+window.mealPhotoConnect=async(response,expiresAt)=>{
   const activeToken=response.access_token;
+  if(token===activeToken&&photoRole)return refreshPhotoData({loadMaster:true});
   token=activeToken;
-  expires=Date.now()+Number(response.expires_in||0)*1000;
+  expires=expiresAt??Date.now()+Number(response.expires_in||0)*1000;
   photoRole='';
   photoCache=new Map();
   foodMasterImagesById=new Map();

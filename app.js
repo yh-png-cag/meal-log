@@ -157,38 +157,101 @@ function rowsAsObjects(values){
  const headers=values[0].map(v=>String(v??'').trim());
  return values.slice(1).filter(row=>row.some(v=>v!==''&&v!=null)).map(row=>Object.fromEntries(headers.map((h,i)=>[h,row[i]??''])));
 }
+let googleConnection=null,googleExpiryTimer,hadGoogleConnection=false;
+
+function updateGoogleButton(){
+ if($('connectBtn').disabled)return;
+ setText('connectBtn',googleConnection?'再読み込み':hadGoogleConnection?'Googleに再接続':'Googleに接続');
+}
+
+function expireGoogleConnection(accessToken){
+ if(googleConnection?.response.access_token!==accessToken)return;
+ clearTimeout(googleExpiryTimer);
+ googleConnection=null;
+ window.mealPhotoDisconnect?.(accessToken);
+ setText('stamp','Google接続の有効期限切れ');
+ updateGoogleButton();
+}
+
+async function reloadGoogleData(connection){
+ const {response,expiresAt}=connection;
+ const cfg=window.MEAL_CONFIG;
+ $('connectBtn').disabled=true;
+ setText('connectBtn','読み込み中…');
+ try{
+  const ranges=['食事記録!A:J','筋トレ記録!A:G','健康データ!A:F'];
+  const url='https://sheets.googleapis.com/v4/spreadsheets/'+encodeURIComponent(cfg.spreadsheetId)+'/values:batchGet?'+ranges.map(range=>'ranges='+encodeURIComponent(range)).join('&');
+  const res=await fetch(url,{headers:{Authorization:'Bearer '+response.access_token}});
+  if(res.status===401){
+   expireGoogleConnection(response.access_token);
+   return;
+  }
+  const data=await res.json();
+  if(!res.ok)throw new Error(data.error?.message||'スプレッドシートを取得できませんでした');
+  if(googleConnection!==connection)return;
+  appData={
+   meals:parseRows(rowsAsObjects(data.valueRanges?.[0]?.values||[]),'meal'),
+   workouts:parseRows(rowsAsObjects(data.valueRanges?.[1]?.values||[]),'workout'),
+   health:parseHealth(rowsAsObjects(data.valueRanges?.[2]?.values||[]))
+  };
+  $('error').classList.add('hidden');
+  setText('stamp','更新 '+new Date().toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}));
+  renderMeal();renderWorkoutList();renderWeight();
+  await window.mealPhotoConnect?.(response,expiresAt);
+ }catch(error){
+  showError('データを読み込めませんでした：'+error.message+'。シート名と読み取り権限を確認してください。');
+ }finally{
+  $('connectBtn').disabled=false;
+  updateGoogleButton();
+ }
+}
+
 function connectGoogle(){
+ if(googleConnection){
+  if(Date.now()<googleConnection.expiresAt){
+   reloadGoogleData(googleConnection);
+   return;
+  }
+  expireGoogleConnection(googleConnection.response.access_token);
+ }
  const cfg=window.MEAL_CONFIG||{};
  if(!cfg.googleClientId){showError('OAuthクライアントIDが設定されていません。');return;}
  if(!window.google?.accounts?.oauth2){showError('Google認証を読み込めませんでした。ページを再読み込みしてください。');return;}
- $('connectBtn').disabled=true;$('connectBtn').textContent='接続中…';
- google.accounts.oauth2.initTokenClient({
-  client_id:cfg.googleClientId,
-  scope:'https://www.googleapis.com/auth/spreadsheets.readonly openid email',
-  callback:async response=>{
-   if(response.error){showError('認証エラー: '+response.error);$('connectBtn').disabled=false;$('connectBtn').textContent='Googleに接続';return;}
-   try{
-    const url='https://sheets.googleapis.com/v4/spreadsheets/'+encodeURIComponent(cfg.spreadsheetId)+'/values:batchGet?'+['食事記録!A:J','筋トレ記録!A:G','健康データ!A:F'].map(x=>'ranges='+encodeURIComponent(x)).join('&');
-    const res=await fetch(url,{headers:{Authorization:'Bearer '+response.access_token}});
-    const data=await res.json();
-    if(!res.ok)throw new Error(data.error?.message||'スプレッドシートを取得できませんでした');
-    appData={
-     meals:parseRows(rowsAsObjects(data.valueRanges?.[0]?.values||[]),'meal'),
-     workouts:parseRows(rowsAsObjects(data.valueRanges?.[1]?.values||[]),'workout'),
-     health:parseHealth(rowsAsObjects(data.valueRanges?.[2]?.values||[]))
-    };
-    $('error').classList.add('hidden');
-    $('connectBtn').disabled=false;$('connectBtn').textContent='再読み込み';
-    setText('stamp','更新 '+new Date().toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}));
-    renderMeal();renderWorkoutList();renderWeight();if(window.mealPhotoConnect)window.mealPhotoConnect(response);
-   }catch(e){
-    showError('データを読み込めませんでした：'+(e&&e.message?e.message:String(e))+'。シート名と読み取り権限を確認してください。');
-    $('connectBtn').disabled=false;$('connectBtn').textContent='再試行';
-   }
-  }
- }).requestAccessToken({prompt:''});
+ $('connectBtn').disabled=true;
+ setText('connectBtn','接続中…');
+ const connectionError=message=>{
+  showError(message);
+  $('connectBtn').disabled=false;
+  updateGoogleButton();
+ };
+ try{
+  google.accounts.oauth2.initTokenClient({
+   client_id:cfg.googleClientId,
+   scope:'https://www.googleapis.com/auth/spreadsheets.readonly openid email',
+   callback:response=>{
+    if(response.error){connectionError('認証エラー: '+response.error);return;}
+    const lifetime=Number(response.expires_in)*1000;
+    if(!response.access_token||!Number.isFinite(lifetime)||lifetime<=0){
+     connectionError('Google接続の有効期限を確認できませんでした。もう一度接続してください。');
+     return;
+    }
+    hadGoogleConnection=true;
+    googleConnection={response,expiresAt:Date.now()+lifetime};
+    googleExpiryTimer=setTimeout(()=>expireGoogleConnection(response.access_token),lifetime);
+    reloadGoogleData(googleConnection);
+   },
+   error_callback:()=>connectionError('Google接続が完了しませんでした。もう一度接続してください。')
+  }).requestAccessToken({prompt:''});
+ }catch(error){
+  connectionError('Google接続を開始できませんでした：'+error.message);
+ }
 }
 $('connectBtn').addEventListener('click',connectGoogle);
+document.addEventListener('visibilitychange',()=>{
+ if(!document.hidden&&googleConnection&&Date.now()>=googleConnection.expiresAt){
+  expireGoogleConnection(googleConnection.response.access_token);
+ }
+});
 setText('stamp','Googleアカウント未接続');
 
 let weightRange=7;
