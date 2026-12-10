@@ -264,14 +264,8 @@ function parseHealth(rows){
  return rows.map(r=>({date:dateKey(r['日付']),weight:healthNumber(r['体重(kg)']),fat:healthNumber(r['体脂肪率(%)'])}))
  .filter(r=>r.date&&(r.weight!==null||r.fat!==null)).sort((a,b)=>b.date.localeCompare(a.date));
 }
-function healthAxis(values){
- if(!values.length)return {min:0,max:1};
- const lo=Math.min(...values),hi=Math.max(...values);
- const raw=Math.max((hi-lo)*1.2/4,0.25),power=10**Math.floor(Math.log10(raw));
- const step=([1,2,2.5,5,10].find(v=>v*power>=raw)||10)*power;
- const min=Math.floor((lo-step*0.1)/step)*step;
- return {min,max:Math.max(min+4*step,Math.ceil((hi+step*0.1)/step)*step)};
-}
+const WEIGHT_AXIS={min:50,max:55};
+const BODY_FAT_AXIS={min:23,max:29};
 function renderWeight(){
  const rows=appData?.health||[], byDate=new Map(rows.map(r=>[r.date,r]));
  const days=Array.from({length:weightRange},(_,i)=>{const date=dateOffset(i-weightRange+1);return byDate.get(date)||{date,weight:null,fat:null};});
@@ -283,9 +277,10 @@ function renderWeight(){
  const value=(v,unit)=>v===null?'—':fmt(v,1)+unit;
  $('weightHistory').innerHTML=rows.length?'<table class="history-table"><thead><tr><th>日付</th><th>体重 (kg)</th><th>体脂肪率 (%)</th></tr></thead><tbody>'+rows.map(r=>'<tr><td class="history-date">'+escapeHtml(r.date.replace(/-/g,'/'))+'</td><td>'+value(r.weight,'')+'</td><td>'+value(r.fat,'')+'</td></tr>').join('')+'</tbody></table>':'<p class="summary">測定記録がありません。</p>';
  if(!has)return;
- const left=healthAxis(days.map(r=>r.weight).filter(v=>v!==null)),right=healthAxis(days.map(r=>r.fat).filter(v=>v!==null));
+ const left=WEIGHT_AXIS,right=BODY_FAT_AXIS;
  const x=i=>40+i*270/(days.length-1), y=(v,a)=>22+(a.max-v)/(a.max-a.min)*164;
- let svg='<text x="4" y="12" fill="#4285c5">kg</text><text x="346" y="12" text-anchor="end" fill="#c87925">%</text>';
+ let svg='<defs><clipPath id="weightPlotClip"><rect x="40" y="22" width="270" height="164"/></clipPath></defs>'+
+ '<text x="4" y="12" fill="#4285c5">kg</text><text x="346" y="12" text-anchor="end" fill="#c87925">%</text>';
  for(let i=0;i<=4;i++){
   const yy=22+i*41;
   svg+='<line x1="40" x2="310" y1="'+yy+'" y2="'+yy+'" stroke="#e9ede9" stroke-dasharray="3 3"/>';
@@ -294,9 +289,11 @@ function renderWeight(){
  }
  svg+='<path d="M40 22V186H310V22" fill="none" stroke="#bfc7c1"/>';
  for(const [key,axis,color] of [['weight',left,'#4285c5'],['fat',right,'#c87925']]){
-  const points=days.map((r,i)=>r[key]===null?null:[x(i),y(r[key],axis),i]).filter(Boolean);
-  svg+='<polyline fill="none" stroke="'+color+'" stroke-width="2.3" stroke-linejoin="round" points="'+points.map(p=>p.slice(0,2).join(',')).join(' ')+'"/>';
-  for(const p of points)svg+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="3" fill="'+color+'"/>';
+  const points=days.flatMap((r,i)=>r[key]===null?[]:[[x(i),y(r[key],axis)]]);
+  svg+='<polyline clip-path="url(#weightPlotClip)" fill="none" stroke="'+color+'" stroke-width="2.3" stroke-linejoin="round" points="'+points.map(p=>p.join(',')).join(' ')+'"/>';
+  for(const [cx,cy] of points){
+   if(cy>=22&&cy<=186)svg+='<circle cx="'+cx+'" cy="'+cy+'" r="3" fill="'+color+'"/>';
+  }
  }
  for(const i of [0,Math.round((days.length-1)/3),Math.round((days.length-1)*2/3),days.length-1])svg+='<text x="'+x(i)+'" y="207" text-anchor="middle" fill="#727a75">'+displayDate(days[i].date,false)+'</text>';
  const measured=days.map((r,i)=>({r,i})).filter(o=>o.r.weight!==null||o.r.fat!==null);
