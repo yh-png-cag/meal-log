@@ -617,6 +617,13 @@ function renderMealPhotoViewer(){
     const weekday=document.createElement('small');
     weekday.textContent='（'+'日月火水木金土'[dayDate.getDay()]+'）';
     heading.append(time,weekday);
+    const daily=dayAggregate(meals,date);
+    if(daily.recorded){
+      const calories=document.createElement('span');
+      calories.className='meal-photo-viewer-kcal';
+      calories.textContent=fmt(daily.kcal)+' kcal';
+      heading.append(calories);
+    }
     const cards=document.createElement('div');
     cards.className='meal-photo-viewer-cards';
     day.append(heading,cards);
