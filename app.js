@@ -79,10 +79,15 @@ function setPageTitle(tabId,title){
 }
 setPageTitle('navMeal','食事');
 function setScreen(next){
- screen=next;$('photoScreen').classList.toggle('hidden',next!=='photo');$('navPhoto').classList.toggle('active',next==='photo');const meal=next==='meal',detail=next==='detail';$('mealScreen').classList.toggle('hidden',!meal);$('workoutScreen').classList.toggle('hidden',next!=='workout');$('detailScreen').classList.toggle('hidden',!detail);
+ const viewerChanged=(screen==='mealPhotos')!==(next==='mealPhotos');
+ screen=next;
+ $('mealPhotoViewerScreen').classList.toggle('hidden',next!=='mealPhotos');
+ $('navMealPhotos').classList.toggle('active',next==='mealPhotos');
+ $('photoScreen').classList.toggle('hidden',next!=='photo');$('navPhoto').classList.toggle('active',next==='photo');const meal=next==='meal',detail=next==='detail';$('mealScreen').classList.toggle('hidden',!meal);$('workoutScreen').classList.toggle('hidden',next!=='workout');$('detailScreen').classList.toggle('hidden',!detail);
  $('navMeal').classList.toggle('active',meal);$('navWorkout').classList.toggle('active',next==='workout'||detail);$('navWeight').classList.toggle('active',next==='weight');$('weightScreen').classList.toggle('hidden',next!=='weight');
- const tabId=meal?'navMeal':next==='weight'?'navWeight':next==='photo'?'navPhoto':'navWorkout';
+ const tabId=meal?'navMeal':next==='weight'?'navWeight':next==='photo'?'navPhoto':next==='mealPhotos'?'navMealPhotos':'navWorkout';
  setPageTitle(tabId,detail?'種目詳細':$(tabId).querySelector('span').textContent);
+ if(viewerChanged)window.renderMealPhotoViewer?.();
 }
 function monthKey(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`}
 function renderWorkoutList(){
@@ -147,7 +152,9 @@ $('saveSettings').addEventListener('click',()=>{const kcal=Number($('inputGoalKc
   goals=goalsFromRatios(kcal,ratioP,ratioF,ratioC);
   $('saveSettings').disabled=false;$('saveSettings').textContent='保存';closeSettings();renderMeal();alert('目標設定をこのブラウザに保存しました。');
  }catch(e){$('saveSettings').disabled=false;$('saveSettings').textContent='保存';alert('設定を保存できませんでした。ブラウザの保存設定を確認してください。');}});
-$('navMeal').addEventListener('click',()=>setScreen('meal'));$('navWorkout').addEventListener('click',()=>{setScreen('workout');renderWorkoutList()});$('backToList').addEventListener('click',()=>{setScreen('workout');renderWorkoutList()});
+$('navMeal').addEventListener('click',()=>setScreen('meal'));
+$('navMealPhotos').addEventListener('click',()=>setScreen('mealPhotos'));
+$('navWorkout').addEventListener('click',()=>{setScreen('workout');renderWorkoutList()});$('backToList').addEventListener('click',()=>{setScreen('workout');renderWorkoutList()});
 $('prevMonth').addEventListener('click',()=>{monthCursor=new Date(monthCursor.getFullYear(),monthCursor.getMonth()-1,1);selectedWorkoutDate='';renderWorkoutList()});
 $('nextMonth').addEventListener('click',()=>{monthCursor=new Date(monthCursor.getFullYear(),monthCursor.getMonth()+1,1);selectedWorkoutDate='';renderWorkoutList()});
 
