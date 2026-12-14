@@ -128,19 +128,25 @@ header{margin-bottom:14px;gap:8px}
   .meal-simple-day .meal-daily-kcal{font-size:13px}
   .meal-simple-day .trend-legend{font-size:10px}
 }
-.meal-photo-viewer-header{justify-content:flex-end}
-.meal-photo-viewer-day + .meal-photo-viewer-day{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
-.meal-photo-viewer-day > h2{font-size:19px;margin:0 0 10px}
-.meal-photo-viewer-slot + .meal-photo-viewer-slot{margin-top:12px}
-.meal-photo-viewer-slot > h3{color:var(--green);font-size:14px;margin:0 0 5px}
-.meal-photo-thumbnails{display:grid;gap:6px;grid-template-columns:repeat(2,minmax(0,1fr))}
-@media(min-width:600px){.meal-photo-thumbnails{grid-template-columns:repeat(3,minmax(0,1fr))}}
-.meal-thumbnail{display:block;width:100%;aspect-ratio:4/3;overflow:hidden;border:0;border-radius:8px;padding:0;background:var(--soft);color:var(--muted);cursor:zoom-in}
+.meal-photo-viewer-header{position:sticky;top:0;z-index:2;justify-content:flex-end;padding:4px 0;background:var(--bg)}
+.meal-photo-viewer-header .range-switch{gap:3px;padding:3px;border-radius:12px;background:#244e3d}
+.meal-photo-viewer-header .range-switch button{min-height:44px;padding:6px 11px;border:0;background:transparent;color:#fff;font-size:13px}
+.meal-photo-viewer-header .range-switch button.active{background:#e8f2eb;color:#244e3d;font-weight:700}
+.meal-photo-viewer-day + .meal-photo-viewer-day{margin-top:1rem}
+.meal-photo-viewer-date{display:flex;align-items:baseline;gap:.4rem;margin:0 0 .45rem;padding:0 0 .24rem;border-bottom:1px solid #c1d3c6;font-size:1.04rem;font-weight:800;line-height:1.35;font-variant-numeric:tabular-nums}
+.meal-photo-viewer-date small{font-size:.85rem;color:#496854;font-weight:650}
+.meal-photo-viewer-cards,.meal-photo-thumbnails{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.meal-photo-viewer-slot{min-width:0;background:#fff;border-radius:.75rem;box-shadow:inset 0 0 0 1px #dce7de}
+.meal-photo-viewer-slot.is-wide{grid-column:1/-1}
+.meal-photo-viewer-slot > h3{margin:0;padding:.44rem .68rem;color:#3b604c;font-size:.9rem;font-weight:750}
+.meal-photo-thumbnails{padding:0 4px 4px}
+.meal-photo-viewer-slot:not(.is-wide) .meal-photo-thumbnails{grid-template-columns:1fr}
+.meal-thumbnail{display:block;width:100%;aspect-ratio:4/3;overflow:hidden;border:0;border-radius:.52rem;padding:0;background:var(--soft);color:var(--muted);cursor:zoom-in}
 .meal-thumbnail img{display:block;width:100%;height:100%;object-fit:cover}
 .meal-thumbnail:focus-visible{outline:2px solid var(--green);outline-offset:2px}
-.meal-photo-fallback{list-style:none;display:grid;gap:4px;margin:0;padding:0}
-.meal-photo-thumbnails + .meal-photo-fallback{margin-top:6px}
-.meal-photo-fallback li{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 9px;font-size:14px;overflow-wrap:anywhere}
+.meal-photo-fallback{list-style:none;display:grid;gap:.3rem;margin:0;padding:0 .68rem .6rem}
+.meal-photo-thumbnails + .meal-photo-fallback{padding-top:.26rem}
+.meal-photo-fallback li{line-height:1.45;font-size:.9rem;overflow-wrap:anywhere}
 .photo-day-details .meal-detail-name{white-space:normal;overflow-wrap:anywhere}
 .average-water{color:#356eae}
 #mealAverageRows td,.meal-average-table th{font-size:11px}
@@ -212,15 +218,13 @@ header{margin-bottom:14px;gap:8px}
   </div>
 </section>
 <section id="mealPhotoViewerScreen" class="hidden">
-  <div class="panel">
-    <div class="sectionhead meal-photo-viewer-header">
-      <div class="range-switch" role="group" aria-label="写真の表示期間">
-        <button type="button" data-meal-photos-range="7" class="active" aria-pressed="true" aria-controls="mealPhotoViewer">直近7日</button>
-        <button type="button" data-meal-photos-range="14" aria-pressed="false" aria-controls="mealPhotoViewer">直近14日</button>
-      </div>
+  <div class="sectionhead meal-photo-viewer-header">
+    <div class="range-switch" role="group" aria-label="写真の表示期間">
+      <button type="button" data-meal-photos-range="7" class="active" aria-pressed="true" aria-controls="mealPhotoViewer">直近7日</button>
+      <button type="button" data-meal-photos-range="14" aria-pressed="false" aria-controls="mealPhotoViewer">直近14日</button>
     </div>
-    <div id="mealPhotoViewer"></div>
   </div>
+  <div id="mealPhotoViewer"></div>
 </section>
 <section id="photoScreen" class="hidden"><div class="panel"><button id="openPhotoForm" class="photo-action" disabled style="width:100%">＋ 食事を登録する</button><p id="photoAuthStatus" class="summary">Googleに接続してください。</p><div id="photoForm" class="photo-form hidden"><div class="sectionhead"><button id="closePhotoForm" class="photo-x" aria-label="閉じる">×</button></div><p id="photoAnalysisStatus" role="status"></p><div class="photo-date"><label>食事日 <input id="mealDate" type="date"></label> <label>区分 <select id="mealType"><option>朝</option><option>昼</option><option>夜</option><option>間食</option></select></label></div><div class="photo-pick"><button id="cameraBtn" type="button">写真を撮る</button><button id="pickBtn" type="button">写真を選ぶ</button></div><input id="camera" type="file" accept="image/*" capture="environment" hidden><input id="picker" type="file" accept="image/*,.heic,.heif" multiple hidden><p id="photoStatus" role="status">最大5枚</p><div id="photos"></div><label for="meal">食事内容・補足情報（任意）</label><textarea id="meal" rows="4" maxlength="2000" placeholder="例：セブンの辛子明太子おにぎり1個"></textarea><div class="water-entry"><label for="mealWater">水分摂取量（mL・任意）</label><input id="mealWater" type="number" min="0" step="any" inputmode="decimal" placeholder="摂取量を入力"><div class="water-quick"><button type="button" data-water="100">100</button><button type="button" data-water="200">200</button><button type="button" data-water="300">300</button><button type="button" data-water="500">500</button></div></div><button id="analyze" disabled>AIで分析する</button><section id="results" aria-live="polite"></section><div id="saveStatus" role="status"></div><button id="saveMeal" disabled>確認して保存する</button><button id="saveWater" type="button" disabled>水分のみ登録する</button>
 <details id="favorites">
@@ -268,5 +272,5 @@ header{margin-bottom:14px;gap:8px}
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="config.js"></script>
 <script src="app.js?v=ui-20261214"></script>
-<script src="meal-photo.js?v=20261214"></script></body>
+<script src="meal-photo.js?v=20261214b"></script></body>
 </html>

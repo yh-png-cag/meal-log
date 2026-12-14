@@ -387,12 +387,15 @@ document.querySelectorAll('[data-photo-range]').forEach(b=>b.onclick=()=>{photoR
 const mealPhotosRangeButtons=document.querySelectorAll('[data-meal-photos-range]');
 for(const button of mealPhotosRangeButtons){
   button.onclick=()=>{
-    mealPhotosRange=Number(button.dataset.mealPhotosRange);
+    const range=Number(button.dataset.mealPhotosRange);
+    if(mealPhotosRange===range)return;
+    mealPhotosRange=range;
     for(const choice of mealPhotosRangeButtons){
       choice.classList.toggle('active',choice===button);
       choice.setAttribute('aria-pressed',String(choice===button));
     }
     renderMealPhotoViewer();
+    window.scrollTo(0,0);
   };
 }
 $('photoPrev').onclick=()=>{photoOffset-=photoRange;renderPhotoGallery();};$('photoNext').onclick=()=>{photoOffset=Math.min(0,photoOffset+photoRange);renderPhotoGallery();};
@@ -606,8 +609,17 @@ function renderMealPhotoViewer(){
     const day=document.createElement('section');
     day.className='meal-photo-viewer-day';
     const heading=document.createElement('h2');
-    heading.textContent=displayDate(date);
-    day.append(heading);
+    heading.className='meal-photo-viewer-date';
+    const time=document.createElement('time');
+    time.dateTime=date;
+    const dayDate=new Date(date+'T12:00:00');
+    time.textContent=dayDate.getMonth()+1+'月'+dayDate.getDate()+'日';
+    const weekday=document.createElement('small');
+    weekday.textContent='（'+'日月火水木金土'[dayDate.getDay()]+'）';
+    heading.append(time,weekday);
+    const cards=document.createElement('div');
+    cards.className='meal-photo-viewer-cards';
+    day.append(heading,cards);
     for(const [key,label] of categories){
       const rows=meals.filter(row=>category(row.mealType)===key);
       const images=photos.filter(row=>category(row['食事区分'])===key)
@@ -628,6 +640,7 @@ function renderMealPhotoViewer(){
         const recordId=String(row.raw?.['記録ID']??'').trim();
         return !photographedIds.has(recordId);
       }):rows;
+      slot.classList.toggle('is-wide',images.length!==1||names.length>0);
       if(names.length){
         const list=document.createElement('ul');
         list.className='meal-photo-fallback';
@@ -638,7 +651,7 @@ function renderMealPhotoViewer(){
         }
         slot.append(list);
       }
-      day.append(slot);
+      cards.append(slot);
     }
     root.append(day);
   }
