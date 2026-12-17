@@ -624,9 +624,8 @@ function renderMealPhotoViewer(){
       calories.textContent=fmt(daily.kcal)+' kcal';
       heading.append(calories);
     }
-    const cards=document.createElement('div');
-    cards.className='meal-photo-viewer-cards';
-    day.append(heading,cards);
+    day.append(heading);
+    let availableHalfRow=null;
     for(const [key,label] of categories){
       const rows=meals.filter(row=>category(row.mealType)===key);
       const images=photos.filter(row=>category(row['食事区分'])===key)
@@ -647,7 +646,6 @@ function renderMealPhotoViewer(){
         const recordId=String(row.raw?.['記録ID']??'').trim();
         return !photographedIds.has(recordId);
       }):rows;
-      slot.classList.toggle('is-wide',images.length!==1||names.length>0);
       if(names.length){
         const list=document.createElement('ul');
         list.className='meal-photo-fallback';
@@ -658,7 +656,17 @@ function renderMealPhotoViewer(){
         }
         slot.append(list);
       }
-      cards.append(slot);
+      const canShareRow=images.length===1&&!names.length;
+      if(canShareRow&&availableHalfRow){
+        availableHalfRow.append(slot);
+        availableHalfRow=null;
+      }else{
+        const mealRow=document.createElement('div');
+        mealRow.className='meal-photo-viewer-row';
+        mealRow.append(slot);
+        day.append(mealRow);
+        availableHalfRow=canShareRow?mealRow:null;
+      }
     }
     root.append(day);
   }

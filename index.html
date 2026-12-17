@@ -132,20 +132,22 @@ header{margin-bottom:14px;gap:8px}
 .meal-photo-viewer-header .range-switch{gap:3px;padding:3px;border-radius:12px;background:#244e3d}
 .meal-photo-viewer-header .range-switch button{min-height:44px;padding:6px 11px;border:0;background:transparent;color:#fff;font-size:13px}
 .meal-photo-viewer-header .range-switch button.active{background:#e8f2eb;color:#244e3d;font-weight:700}
-.meal-photo-viewer-day + .meal-photo-viewer-day{margin-top:1rem}
-.meal-photo-viewer-date{display:flex;align-items:baseline;gap:.4rem;margin:0 0 .45rem;padding:0 0 .24rem;border-bottom:1px solid #c1d3c6;font-size:1.04rem;font-weight:800;line-height:1.35;font-variant-numeric:tabular-nums}
+.meal-photo-viewer-day{background:#fff;border:1px solid #a6bfae;border-radius:.85rem;overflow:hidden}
+.meal-photo-viewer-day+.meal-photo-viewer-day{margin-top:1rem}
+.meal-photo-viewer-date{display:flex;align-items:baseline;gap:.4rem;margin:0;padding:.58rem .65rem;border-bottom:1px solid #c1d3c6;background:#ecf3ed;font-size:1.04rem;font-weight:800;line-height:1.35;font-variant-numeric:tabular-nums}
 .meal-photo-viewer-date small{font-size:.85rem;color:#496854;font-weight:650}
 .meal-photo-viewer-kcal{margin-inline-start:auto;white-space:nowrap;font-size:.92rem;color:var(--green)}
-.meal-photo-viewer-cards,.meal-photo-thumbnails{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.meal-photo-viewer-slot{min-width:0;background:#fff;border-radius:.75rem;box-shadow:inset 0 0 0 1px #dce7de}
-.meal-photo-viewer-slot.is-wide{grid-column:1/-1}
-.meal-photo-viewer-slot > h3{margin:0;padding:.44rem .68rem;color:#3b604c;font-size:.9rem;font-weight:750}
-.meal-photo-thumbnails{padding:0 4px 4px}
-.meal-photo-viewer-slot:not(.is-wide) .meal-photo-thumbnails{grid-template-columns:1fr}
+.meal-photo-viewer-row{display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column}
+.meal-photo-viewer-row+.meal-photo-viewer-row{border-top:1px solid #e0e9e2}
+.meal-photo-viewer-slot{min-width:0;padding:0 4px 6px}
+.meal-photo-viewer-slot+.meal-photo-viewer-slot{border-left:1px solid #e0e9e2}
+.meal-photo-viewer-slot>h3{margin:0;padding:.4rem .4rem .32rem;color:#3b604c;font-size:.9rem;font-weight:750}
+.meal-photo-thumbnails{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.meal-photo-viewer-row:has(.meal-photo-viewer-slot+.meal-photo-viewer-slot) .meal-photo-thumbnails{grid-template-columns:1fr}
 .meal-thumbnail{display:block;width:100%;aspect-ratio:4/3;overflow:hidden;border:0;border-radius:.52rem;padding:0;background:var(--soft);color:var(--muted);cursor:zoom-in}
 .meal-thumbnail img{display:block;width:100%;height:100%;object-fit:cover}
 .meal-thumbnail:focus-visible{outline:2px solid var(--green);outline-offset:2px}
-.meal-photo-fallback{list-style:none;display:grid;gap:.3rem;margin:0;padding:0 .68rem .6rem}
+.meal-photo-fallback{list-style:none;display:grid;gap:.3rem;margin:0;padding:0 .4rem .2rem}
 .meal-photo-thumbnails + .meal-photo-fallback{padding-top:.26rem}
 .meal-photo-fallback li{line-height:1.45;font-size:.9rem;overflow-wrap:anywhere}
 .photo-day-details .meal-detail-name{white-space:normal;overflow-wrap:anywhere}
@@ -273,5 +275,5 @@ header{margin-bottom:14px;gap:8px}
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="config.js"></script>
 <script src="app.js?v=ui-20261214"></script>
-<script src="meal-photo.js?v=20261214c"></script></body>
+<script src="meal-photo.js?v=20261217a"></script></body>
 </html>
